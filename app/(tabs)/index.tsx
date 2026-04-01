@@ -1,6 +1,9 @@
+import { useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   return (
     <View
       style={{
@@ -8,10 +11,10 @@ export default function HomeScreen() {
         backgroundColor: "#0B0B0B",
         alignItems: "center",
         justifyContent: "center",
-        padding: 20,
+        padding: 24,
       }}
     >
-      <Text style={{ color: "white", fontSize: 36, fontWeight: "bold" }}>
+      <Text style={{ color: "white", fontSize: 34, fontWeight: "bold" }}>
         RunIt
       </Text>
 
@@ -27,15 +30,16 @@ export default function HomeScreen() {
       </Text>
 
       <Pressable
+        onPress={() => router.push("/location-permission")}
         style={{
-          marginTop: 30,
+          marginTop: 28,
           backgroundColor: "#F97316",
           paddingVertical: 14,
           paddingHorizontal: 28,
           borderRadius: 10,
         }}
       >
-        <Text style={{ color: "white", fontWeight: "600", fontSize: 16 }}>
+        <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
           Get Started
         </Text>
       </Pressable>

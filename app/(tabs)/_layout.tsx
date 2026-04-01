@@ -1,44 +1,35 @@
-import { Pressable, Text, View } from "react-native";
+import { Tabs } from 'expo-router';
+import React from 'react';
 
-export default function HomeScreen() {
+import { HapticTab } from '@/components/haptic-tab';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+export default function TabLayout() {
+  const colorScheme = useColorScheme();
+
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0B0B0B",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 20,
-      }}
-    >
-      <Text style={{ color: "white", fontSize: 36, fontWeight: "bold" }}>
-        RunIt
-      </Text>
-
-      <Text
-        style={{
-          color: "#9CA3AF",
-          fontSize: 16,
-          marginTop: 12,
-          textAlign: "center",
+    <Tabs
+      screenOptions={{
+        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        headerShown: false,
+        tabBarButton: HapticTab,
+      }}>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
         }}
-      >
-        Never pull up to an empty court again
-      </Text>
-
-      <Pressable
-        style={{
-          marginTop: 30,
-          backgroundColor: "#F97316",
-          paddingVertical: 14,
-          paddingHorizontal: 28,
-          borderRadius: 10,
+      />
+      <Tabs.Screen
+        name="explore"
+        options={{
+          title: 'Explore',
+          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
         }}
-      >
-        <Text style={{ color: "white", fontWeight: "600", fontSize: 16 }}>
-          Get Started
-        </Text>
-      </Pressable>
-    </View>
+      />
+    </Tabs>
   );
 }
