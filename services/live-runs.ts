@@ -1,0 +1,199 @@
+/**
+ * Live Supabase API for courts, runs, and RSVPs.
+ *
+ * Expected tables (public schema):
+ * - courts: id (text/uuid), name, latitude, longitude, type (text: Indoor|Outdoor)
+ * - runs: id (uuid), court_id (fk courts), starts_at (timestamptz)
+ * - rsvps: id (uuid), run_id (fk runs)
+ *
+ * Enable Realtime on `runs` and `rsvps` for subscriptions. RLS must allow
+ * select/insert appropriate for your app (anon insert for rsvps if needed).
+ */
+import { supabase } from "@/services/supabase";
+
+export type LiveCourt = {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  type: "Indoor" | "Outdoor";
+};
+
+export type LiveRun = {
+  id: string;
+  time: string;
+  players: number;
+};
+
+type CourtRow = {
+  id: string;
+  name: string;
+  latitude: number | string;
+  longitude: number | string;
+  type: string | null;
+};
+
+function mapCourtRow(row: CourtRow): LiveCourt {
+  const typeRaw = (row.type ?? "Outdoor").trim();
+  const type: "Indoor" | "Outdoor" =
+    typeRaw === "Indoor" || typeRaw === "Outdoor" ? typeRaw : "Outdoor";
+  return {
+    id: row.id,
+    name: row.name,
+    latitude: Number(row.latitude),
+    longitude: Number(row.longitude),
+    type,
+  };
+}
+
+function formatRunTimeLabel(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) {
+    return iso;
+  }
+  return d.toLocaleString(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+export async function getCourts(): Promise<LiveCourt[]> {
+  const { data, error } = await supabase
+    .from("courts")
+    .select("id,name,latitude,longitude,type")
+    .order("name");
+
+  if (error) {
+    console.error("getCourts", error.message);
+    throw error;
+  }
+
+  return (data as CourtRow[] | null)?.map(mapCourtRow) ?? [];
+}
+
+type RunRow = {
+  id: string;
+  starts_at: string;
+};
+
+async function countRsvpsByRunId(runIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (runIds.length === 0) {
+    return counts;
+  }
+
+  const { data, error } = await supabase
+    .from("rsvps")
+    .select("run_id")
+    .in("run_id", runIds);
+
+  if (error) {
+    console.error("countRsvpsByRunId", error.message);
+    throw error;
+  }
+
+  for (const row of data ?? []) {
+    const id = (row as { run_id: string }).run_id;
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
+  const nowIso = new Date().toISOString();
+
+  const { data, error } = await supabase
+    .from("runs")
+    .select("id,starts_at")
+    .eq("court_id", courtId)
+    .gte("starts_at", nowIso)
+    .order("starts_at");
+
+  if (error) {
+    console.error("getRunsForCourt", error.message);
+    throw error;
+  }
+
+  const rows = (data as RunRow[] | null) ?? [];
+  const rsvpCounts = await countRsvpsByRunId(rows.map((r) => r.id));
+
+  return rows.map((row) => ({
+    id: row.id,
+    time: formatRunTimeLabel(row.starts_at),
+    players: rsvpCounts.get(row.id) ?? 0,
+  }));
+}
+
+export async function createRun(
+  courtId: string,
+  startsAt: string
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("runs")
+    .insert({ court_id: courtId, starts_at: startsAt })
+    .select("id")
+    .single();
+
+  if (error) {
+    console.error("createRun", error.message);
+    throw error;
+  }
+
+  return data?.id ?? null;
+}
+
+export async function rsvpToRun(runId: string): Promise<void> {
+  const { error } = await supabase.from("rsvps").insert({ run_id: runId });
+
+  if (error) {
+    console.error("rsvpToRun", error.message);
+    throw error;
+  }
+}
+
+function uniqueChannelSuffix(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+export function subscribeToRuns(callback: () => void): () => void {
+  const channel = supabase.channel(`public-runs-${uniqueChannelSuffix()}`);
+  channel.on(
+    "postgres_changes",
+    {
+      event: "*",
+      schema: "public",
+      table: "runs",
+    },
+    () => {
+      callback();
+    }
+  );
+  channel.subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}
+
+export function subscribeToRsvps(callback: () => void): () => void {
+  const channel = supabase.channel(`public-rsvps-${uniqueChannelSuffix()}`);
+  channel.on(
+    "postgres_changes",
+    {
+      event: "*",
+      schema: "public",
+      table: "rsvps",
+    },
+    () => {
+      callback();
+    }
+  );
+  channel.subscribe();
+
+  return () => {
+    void supabase.removeChannel(channel);
+  };
+}

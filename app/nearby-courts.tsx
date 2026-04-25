@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   FlatList,
   ListRenderItem,
@@ -8,9 +8,30 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COURTS } from "@/data/courts";
-import { getNearbyCourts, type NearbyCourt } from "@/services/courts";
-import { subscribe } from "@/services/runs-store";
+import {
+  getCourts,
+  getRunsForCourt,
+  subscribeToRsvps,
+  subscribeToRuns,
+  type LiveCourt,
+} from "@/services/live-runs";
+import { getDistanceMiles } from "@/utils/distance";
+
+type NearbyCourtRow = LiveCourt & {
+  playersGoing: number;
+  nextRunTime: string | null;
+  distanceMiles: number;
+};
+
+function sortByDistance(a: NearbyCourtRow, b: NearbyCourtRow): number {
+  const da = Number.isFinite(a.distanceMiles)
+    ? a.distanceMiles
+    : Number.POSITIVE_INFINITY;
+  const db = Number.isFinite(b.distanceMiles)
+    ? b.distanceMiles
+    : Number.POSITIVE_INFINITY;
+  return da - db;
+}
 
 export default function NearbyCourtsScreen() {
   const router = useRouter();
@@ -20,46 +41,88 @@ export default function NearbyCourtsScreen() {
   }>();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 16) + 72;
-  const [courts, setCourts] = useState<NearbyCourt[]>([]);
+  const [courts, setCourts] = useState<NearbyCourtRow[]>([]);
+  const [sortCenter, setSortCenter] = useState<{
+    lat: number;
+    lon: number;
+  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fallbackLat = COURTS[0]?.latitude ?? 0;
-  const fallbackLon = COURTS[0]?.longitude ?? 0;
+  const refreshNearbyCourts = useCallback(async () => {
+    const base = await getCourts();
+    const parsedLat = Number(latitude);
+    const parsedLon = Number(longitude);
+    const hasUserCoords =
+      Number.isFinite(parsedLat) && Number.isFinite(parsedLon);
+    const refLat = hasUserCoords
+      ? parsedLat
+      : (base[0]?.latitude ?? 40.7128);
+    const refLon = hasUserCoords
+      ? parsedLon
+      : (base[0]?.longitude ?? -74.006);
+    setSortCenter({ lat: refLat, lon: refLon });
 
-  const userLat = useMemo(() => {
-    const parsed = Number(latitude);
-    return Number.isFinite(parsed) ? parsed : fallbackLat;
-  }, [fallbackLat, latitude]);
+    const enriched: NearbyCourtRow[] = await Promise.all(
+      base.map(async (court) => {
+        const runs = await getRunsForCourt(court.id);
+        const playersGoing = runs.reduce((sum, run) => sum + run.players, 0);
+        const nextRunTime = runs[0]?.time ?? null;
+        return {
+          ...court,
+          playersGoing,
+          nextRunTime,
+          distanceMiles: getDistanceMiles(
+            refLat,
+            refLon,
+            court.latitude,
+            court.longitude
+          ),
+        };
+      })
+    );
 
-  const userLon = useMemo(() => {
-    const parsed = Number(longitude);
-    return Number.isFinite(parsed) ? parsed : fallbackLon;
-  }, [fallbackLon, longitude]);
-
-  const refreshNearbyCourts = useCallback(() => {
-    setCourts(getNearbyCourts(userLat, userLon));
-  }, [userLat, userLon]);
+    enriched.sort(sortByDistance);
+    setCourts(enriched);
+  }, [latitude, longitude]);
 
   useEffect(() => {
-    refreshNearbyCourts();
+    void refreshNearbyCourts();
   }, [refreshNearbyCourts]);
 
   useEffect(() => {
-    const unsubscribe = subscribe(() => {
-      refreshNearbyCourts();
+    const unsubRuns = subscribeToRuns(() => {
+      void refreshNearbyCourts();
     });
-    return unsubscribe;
+    const unsubRsvps = subscribeToRsvps(() => {
+      void refreshNearbyCourts();
+    });
+    return () => {
+      unsubRuns();
+      unsubRsvps();
+    };
   }, [refreshNearbyCourts]);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setRefreshing(true);
-    refreshNearbyCourts();
-    setRefreshing(false);
+    try {
+      await refreshNearbyCourts();
+    } finally {
+      setRefreshing(false);
+    }
   };
 
-  const renderItem: ListRenderItem<NearbyCourt> = ({ item }) => (
+  const renderItem: ListRenderItem<NearbyCourtRow> = ({ item }) => (
     <Pressable
-      onPress={() => router.push(`/court/${item.id}`)}
+      onPress={() =>
+        router.push({
+          pathname: "/court/[id]",
+          params: {
+            id: item.id,
+            latitude: String(sortCenter?.lat ?? item.latitude),
+            longitude: String(sortCenter?.lon ?? item.longitude),
+          },
+        })
+      }
       style={({ pressed }) => ({
         backgroundColor: pressed ? "#222222" : "#171717",
         borderRadius: 12,

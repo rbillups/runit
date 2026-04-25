@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { createRun } from "@/services/runs-store";
+import { createRun } from "@/services/live-runs";
 
 function getMinimumDate(): Date {
   const now = new Date();
@@ -42,19 +42,36 @@ function normalizeCourtId(
 export default function CreateRunScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { courtId } = useLocalSearchParams<{ courtId?: string | string[] }>();
+  const { courtId, latitude, longitude } = useLocalSearchParams<{
+    courtId?: string | string[];
+    latitude?: string;
+    longitude?: string;
+  }>();
   const normalizedCourtId = useMemo(() => normalizeCourtId(courtId), [courtId]);
   const minimumDate = useMemo(() => getMinimumDate(), []);
   const maximumDate = useMemo(() => getMaximumDate(), []);
   const [selectedDate, setSelectedDate] = useState<Date>(minimumDate);
+  const [saving, setSaving] = useState(false);
 
-  const handleCreateRun = () => {
+  const handleCreateRun = async () => {
     if (!normalizedCourtId) {
       return;
     }
 
-    createRun(normalizedCourtId, selectedDate.toISOString());
-    router.replace(`/court/${normalizedCourtId}`);
+    setSaving(true);
+    try {
+      await createRun(normalizedCourtId, selectedDate.toISOString());
+      router.replace({
+        pathname: "/court/[id]",
+        params: {
+          id: normalizedCourtId,
+          ...(latitude ? { latitude: String(latitude) } : {}),
+          ...(longitude ? { longitude: String(longitude) } : {}),
+        },
+      });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -109,10 +126,10 @@ export default function CreateRunScreen() {
 
       <Pressable
         onPress={handleCreateRun}
-        disabled={!normalizedCourtId}
+        disabled={!normalizedCourtId || saving}
         style={({ pressed }) => ({
           marginTop: 24,
-          backgroundColor: !normalizedCourtId
+          backgroundColor: !normalizedCourtId || saving
             ? "#3F3F46"
             : pressed
               ? "#EA580C"
@@ -123,7 +140,7 @@ export default function CreateRunScreen() {
         })}
       >
         <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-          Create Run
+          {saving ? "Creating…" : "Create Run"}
         </Text>
       </Pressable>
     </View>

@@ -1,10 +1,17 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { COURTS } from "@/data/courts";
+import {
+  getCourts,
+  getRunsForCourt,
+  rsvpToRun,
+  subscribeToRsvps,
+  subscribeToRuns,
+  type LiveCourt,
+  type LiveRun,
+} from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
-import { getRunsForCourt, rsvpToRun, subscribe, type Run } from "@/services/runs-store";
 
 function Row({
   label,
@@ -44,11 +51,10 @@ export default function CourtDetailScreen() {
   const insets = useSafeAreaInsets();
   const idStr =
     typeof id === "string" ? id : Array.isArray(id) ? id[0] : undefined;
-  const court = useMemo(
-    () => COURTS.find((item) => item.id === idStr) ?? null,
-    [idStr]
-  );
-  const [runs, setRuns] = useState<Run[]>([]);
+
+  const [court, setCourt] = useState<LiveCourt | null>(null);
+  const [runs, setRuns] = useState<LiveRun[]>([]);
+  const [ready, setReady] = useState(false);
 
   const userLat = Number(latitude);
   const userLon = Number(longitude);
@@ -58,20 +64,86 @@ export default function CourtDetailScreen() {
       ? getDistanceMiles(userLat, userLon, court.latitude, court.longitude)
       : null;
 
-  useEffect(() => {
+  const refreshCourt = useCallback(async () => {
+    if (!idStr) {
+      setCourt(null);
+      return;
+    }
+    const courts = await getCourts();
+    setCourt(courts.find((c) => c.id === idStr) ?? null);
+  }, [idStr]);
+
+  const refreshRuns = useCallback(async () => {
     if (!idStr) {
       setRuns([]);
       return;
     }
-
-    const refreshRuns = () => {
-      setRuns(getRunsForCourt(idStr));
-    };
-
-    refreshRuns();
-    const unsubscribe = subscribe(refreshRuns);
-    return unsubscribe;
+    const list = await getRunsForCourt(idStr);
+    setRuns(list);
   }, [idStr]);
+
+  const refreshAll = useCallback(async () => {
+    try {
+      await Promise.all([refreshCourt(), refreshRuns()]);
+    } finally {
+      setReady(true);
+    }
+  }, [refreshCourt, refreshRuns]);
+
+  useEffect(() => {
+    setReady(false);
+  }, [idStr]);
+
+  useEffect(() => {
+    void refreshAll();
+  }, [refreshAll]);
+
+  useEffect(() => {
+    const unsubRuns = subscribeToRuns(() => {
+      void refreshRuns();
+    });
+    const unsubRsvps = subscribeToRsvps(() => {
+      void refreshRuns();
+    });
+    return () => {
+      unsubRuns();
+      unsubRsvps();
+    };
+  }, [refreshRuns]);
+
+  if (!idStr) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#0B0B0B",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 24,
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
+          Court not found
+        </Text>
+      </View>
+    );
+  }
+
+  if (!ready) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#0B0B0B",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 24,
+        }}
+      >
+        <Text style={{ color: "#9CA3AF", fontSize: 16 }}>Loading…</Text>
+      </View>
+    );
+  }
 
   if (!court) {
     return (
@@ -173,7 +245,10 @@ export default function CourtDetailScreen() {
               </View>
 
               <Pressable
-                onPress={() => rsvpToRun(run.id)}
+                onPress={async () => {
+                  await rsvpToRun(run.id);
+                  await refreshRuns();
+                }}
                 style={({ pressed }) => ({
                   marginTop: 10,
                   backgroundColor: pressed ? "#EA580C" : "#F97316",
@@ -206,7 +281,15 @@ export default function CourtDetailScreen() {
           onPress={() =>
             router.push({
               pathname: "/create-run",
-              params: { courtId: court.id },
+              params: {
+                courtId: court.id,
+                ...(hasUserCoords
+                  ? {
+                      latitude: String(userLat),
+                      longitude: String(userLon),
+                    }
+                  : {}),
+              },
             })
           }
           style={({ pressed }) => ({

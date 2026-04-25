@@ -21,7 +21,13 @@ export default function LocationPermissionScreen() {
     console.log("Latitude:", location.coords.latitude);
     console.log("Longitude:", location.coords.longitude);
 
-    router.push("/nearby-courts");
+    router.push({
+      pathname: "/nearby-courts",
+      params: {
+        latitude: String(location.coords.latitude),
+        longitude: String(location.coords.longitude),
+      },
+    });
   };
 
   return (
