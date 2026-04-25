@@ -1,36 +1,10 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-type MockCourt = {
-  name: string;
-  address: string;
-  indoorOutdoor: "Indoor" | "Outdoor";
-  playersGoingToday: number;
-  nextRunTime: string;
-  whosGoing: { name: string; initials: string }[];
-};
-
-function getMockCourt(id: string | undefined): MockCourt {
-  const suffix = id ?? "1";
-  const name =
-    suffix === "1"
-      ? "Sunset Park Courts"
-      : `Sunset Park Courts #${suffix}`;
-  return {
-    name,
-    address: "420 Park West Dr, Brooklyn, NY 11220",
-    indoorOutdoor: "Outdoor",
-    playersGoingToday: 6,
-    nextRunTime: "Tonight · 7:30 PM",
-    whosGoing: [
-      { name: "Alex M.", initials: "AM" },
-      { name: "Jordan K.", initials: "JK" },
-      { name: "Sam R.", initials: "SR" },
-      { name: "Taylor P.", initials: "TP" },
-    ],
-  };
-}
+import { COURTS } from "@/data/courts";
+import { getDistanceMiles } from "@/utils/distance";
+import { getRunsForCourt, rsvpToRun, subscribe, type Run } from "@/services/runs-store";
 
 function Row({
   label,
@@ -61,11 +35,61 @@ function Row({
 }
 
 export default function CourtDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { id, latitude, longitude } = useLocalSearchParams<{
+    id: string;
+    latitude?: string;
+    longitude?: string;
+  }>();
   const insets = useSafeAreaInsets();
   const idStr =
     typeof id === "string" ? id : Array.isArray(id) ? id[0] : undefined;
-  const court = getMockCourt(idStr);
+  const court = useMemo(
+    () => COURTS.find((item) => item.id === idStr) ?? null,
+    [idStr]
+  );
+  const [runs, setRuns] = useState<Run[]>([]);
+
+  const userLat = Number(latitude);
+  const userLon = Number(longitude);
+  const hasUserCoords = Number.isFinite(userLat) && Number.isFinite(userLon);
+  const distanceMiles =
+    court && hasUserCoords
+      ? getDistanceMiles(userLat, userLon, court.latitude, court.longitude)
+      : null;
+
+  useEffect(() => {
+    if (!idStr) {
+      setRuns([]);
+      return;
+    }
+
+    const refreshRuns = () => {
+      setRuns(getRunsForCourt(idStr));
+    };
+
+    refreshRuns();
+    const unsubscribe = subscribe(refreshRuns);
+    return unsubscribe;
+  }, [idStr]);
+
+  if (!court) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#0B0B0B",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: 24,
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
+          Court not found
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
@@ -97,13 +121,10 @@ export default function CourtDetailScreen() {
           }}
         >
           <Row first label="Court name" value={court.name} />
-          <Row label="Address" value={court.address} />
-          <Row label="Indoor / outdoor" value={court.indoorOutdoor} />
-          <Row
-            label="Players going today"
-            value={String(court.playersGoingToday)}
-          />
-          <Row label="Next run" value={court.nextRunTime} valueAccent />
+          <Row label="Type" value={court.type} />
+          {distanceMiles != null ? (
+            <Row label="Distance" value={`${distanceMiles.toFixed(1)} mi`} />
+          ) : null}
         </View>
 
         <Text
@@ -114,16 +135,20 @@ export default function CourtDetailScreen() {
             marginTop: 28,
           }}
         >
-          Who's Going
+          Runs
         </Text>
 
         <View style={{ marginTop: 14, gap: 10 }}>
-          {court.whosGoing.map((p) => (
+          {runs.length === 0 ? (
+            <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
+              No runs posted yet. Start one.
+            </Text>
+          ) : null}
+
+          {runs.map((run) => (
             <View
-              key={p.name}
+              key={run.id}
               style={{
-                flexDirection: "row",
-                alignItems: "center",
                 backgroundColor: "#171717",
                 borderRadius: 10,
                 borderWidth: 1,
@@ -134,28 +159,33 @@ export default function CourtDetailScreen() {
             >
               <View
                 style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: "#374151",
+                  flexDirection: "row",
+                  justifyContent: "space-between",
                   alignItems: "center",
-                  justifyContent: "center",
                 }}
               >
-                <Text style={{ color: "#E5E7EB", fontSize: 13, fontWeight: "700" }}>
-                  {p.initials}
+                <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+                  {run.time}
+                </Text>
+                <Text style={{ color: "#D1D5DB", fontSize: 14 }}>
+                  Players: {run.players}
                 </Text>
               </View>
-              <Text
-                style={{
-                  color: "#F3F4F6",
-                  fontSize: 16,
-                  fontWeight: "600",
-                  marginLeft: 12,
-                }}
+
+              <Pressable
+                onPress={() => rsvpToRun(run.id)}
+                style={({ pressed }) => ({
+                  marginTop: 10,
+                  backgroundColor: pressed ? "#EA580C" : "#F97316",
+                  paddingVertical: 10,
+                  borderRadius: 10,
+                  alignItems: "center",
+                })}
               >
-                {p.name}
-              </Text>
+                <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
+                  RSVP
+                </Text>
+              </Pressable>
             </View>
           ))}
         </View>
@@ -173,7 +203,12 @@ export default function CourtDetailScreen() {
         }}
       >
         <Pressable
-          onPress={() => {}}
+          onPress={() =>
+            router.push({
+              pathname: "/create-run",
+              params: { courtId: court.id },
+            })
+          }
           style={({ pressed }) => ({
             backgroundColor: pressed ? "#EA580C" : "#F97316",
             paddingVertical: 14,
@@ -182,21 +217,6 @@ export default function CourtDetailScreen() {
           })}
         >
           <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-            RSVP
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {}}
-          style={({ pressed }) => ({
-            backgroundColor: pressed ? "#262626" : "#171717",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
-            borderWidth: 1,
-            borderColor: "#3F3F46",
-          })}
-        >
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>
             Start a Run
           </Text>
         </Pressable>

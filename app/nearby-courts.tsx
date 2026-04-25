@@ -1,4 +1,5 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   ListRenderItem,
@@ -7,59 +8,58 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-type Court = {
-  id: string;
-  name: string;
-  distance: string;
-  indoorOutdoor: "Indoor" | "Outdoor";
-  playersGoing: number;
-  nextRunTime: string;
-};
-
-const MOCK_COURTS: Court[] = [
-  {
-    id: "1",
-    name: "Sunset Park Courts",
-    distance: "0.8 mi",
-    indoorOutdoor: "Outdoor",
-    playersGoing: 6,
-    nextRunTime: "Tonight · 7:30 PM",
-  },
-  {
-    id: "2",
-    name: "Metro Rec Center",
-    distance: "1.2 mi",
-    indoorOutdoor: "Indoor",
-    playersGoing: 4,
-    nextRunTime: "Tomorrow · 6:00 PM",
-  },
-  {
-    id: "3",
-    name: "Riverside Hoops",
-    distance: "2.1 mi",
-    indoorOutdoor: "Outdoor",
-    playersGoing: 9,
-    nextRunTime: "Today · 5:45 PM",
-  },
-  {
-    id: "4",
-    name: "Westside Gymnasium",
-    distance: "3.0 mi",
-    indoorOutdoor: "Indoor",
-    playersGoing: 2,
-    nextRunTime: "Sat · 10:00 AM",
-  },
-];
+import { COURTS } from "@/data/courts";
+import { getNearbyCourts, type NearbyCourt } from "@/services/courts";
+import { subscribe } from "@/services/runs-store";
 
 export default function NearbyCourtsScreen() {
   const router = useRouter();
+  const { latitude, longitude } = useLocalSearchParams<{
+    latitude?: string;
+    longitude?: string;
+  }>();
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 16) + 72;
+  const [courts, setCourts] = useState<NearbyCourt[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const renderItem: ListRenderItem<Court> = ({ item }) => (
+  const fallbackLat = COURTS[0]?.latitude ?? 0;
+  const fallbackLon = COURTS[0]?.longitude ?? 0;
+
+  const userLat = useMemo(() => {
+    const parsed = Number(latitude);
+    return Number.isFinite(parsed) ? parsed : fallbackLat;
+  }, [fallbackLat, latitude]);
+
+  const userLon = useMemo(() => {
+    const parsed = Number(longitude);
+    return Number.isFinite(parsed) ? parsed : fallbackLon;
+  }, [fallbackLon, longitude]);
+
+  const refreshNearbyCourts = useCallback(() => {
+    setCourts(getNearbyCourts(userLat, userLon));
+  }, [userLat, userLon]);
+
+  useEffect(() => {
+    refreshNearbyCourts();
+  }, [refreshNearbyCourts]);
+
+  useEffect(() => {
+    const unsubscribe = subscribe(() => {
+      refreshNearbyCourts();
+    });
+    return unsubscribe;
+  }, [refreshNearbyCourts]);
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    refreshNearbyCourts();
+    setRefreshing(false);
+  };
+
+  const renderItem: ListRenderItem<NearbyCourt> = ({ item }) => (
     <Pressable
-      onPress={() => router.push("/court/1")}
+      onPress={() => router.push(`/court/${item.id}`)}
       style={({ pressed }) => ({
         backgroundColor: pressed ? "#222222" : "#171717",
         borderRadius: 12,
@@ -82,14 +82,14 @@ export default function NearbyCourtsScreen() {
       <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 10 }}>
         Distance ·{" "}
         <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
-          {item.distance}
+          {item.distanceMiles.toFixed(1)} mi
         </Text>
       </Text>
 
       <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
         Setting ·{" "}
         <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
-          {item.indoorOutdoor}
+          {item.type}
         </Text>
       </Text>
 
@@ -100,21 +100,29 @@ export default function NearbyCourtsScreen() {
         </Text>
       </Text>
 
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-        Next run ·{" "}
-        <Text style={{ color: "#F97316", fontWeight: "600" }}>
-          {item.nextRunTime}
+      {item.nextRunTime ? (
+        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
+          Next run ·{" "}
+          <Text style={{ color: "#F97316", fontWeight: "600" }}>
+            {item.nextRunTime}
+          </Text>
         </Text>
-      </Text>
+      ) : (
+        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
+          No active runs yet
+        </Text>
+      )}
     </Pressable>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
       <FlatList
-        data={MOCK_COURTS}
+        data={courts}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
+        refreshing={refreshing}
+        onRefresh={handleRefresh}
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: insets.top + 16,
