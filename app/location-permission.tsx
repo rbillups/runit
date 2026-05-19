@@ -74,6 +74,7 @@ export default function LocationPermissionScreen() {
       </Pressable>
 
       <Pressable
+        onPress={() => router.push("/manual-location")}
         style={{
           marginTop: 18,
           alignItems: "center",

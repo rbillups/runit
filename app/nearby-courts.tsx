@@ -36,10 +36,18 @@ function sortByDistance(a: NearbyCourtRow, b: NearbyCourtRow): number {
 
 export default function NearbyCourtsScreen() {
   const router = useRouter();
-  const { latitude, longitude } = useLocalSearchParams<{
+  const { latitude, longitude, locationLabel } = useLocalSearchParams<{
     latitude?: string;
     longitude?: string;
+    locationLabel?: string;
+    manualLocation?: string;
   }>();
+  const locationLabelStr =
+    typeof locationLabel === "string"
+      ? locationLabel
+      : Array.isArray(locationLabel)
+        ? locationLabel[0]
+        : undefined;
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 16) + 72;
   const [courts, setCourts] = useState<NearbyCourtRow[]>([]);
@@ -262,16 +270,32 @@ export default function NearbyCourtsScreen() {
           paddingBottom: bottomPad,
         }}
         ListHeaderComponent={
-          <Text
-            style={{
-              color: "#FFFFFF",
-              fontSize: 28,
-              fontWeight: "700",
-              marginBottom: 20,
-            }}
-          >
-            Nearby Courts
-          </Text>
+          <View style={{ marginBottom: 20 }}>
+            <Text
+              style={{
+                color: "#FFFFFF",
+                fontSize: 28,
+                fontWeight: "700",
+              }}
+            >
+              Nearby Courts
+            </Text>
+            {locationLabelStr ? (
+              <Text
+                style={{
+                  color: "#9CA3AF",
+                  fontSize: 14,
+                  marginTop: 8,
+                  lineHeight: 20,
+                }}
+              >
+                Showing courts near{" "}
+                <Text style={{ color: "#F97316", fontWeight: "600" }}>
+                  {locationLabelStr}
+                </Text>
+              </Text>
+            ) : null}
+          </View>
         }
       />
 
