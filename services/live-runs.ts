@@ -17,6 +17,10 @@
  */
 import { AuthRequiredError, getCurrentUser } from "@/services/auth";
 import { supabase } from "@/services/supabase";
+import {
+  isRunVisible,
+  RUN_VISIBLE_AFTER_START_MS,
+} from "@/utils/run-visibility";
 
 export { AuthRequiredError };
 
@@ -47,6 +51,7 @@ export type LiveCourt = {
 
 export type LiveRun = {
   id: string;
+  startsAt: string;
   time: string;
   players: number;
 };
@@ -239,13 +244,15 @@ async function countRsvpsByRunId(runIds: string[]): Promise<Map<string, number>>
 }
 
 export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
-  const nowIso = new Date().toISOString();
+  const visibleCutoff = new Date(
+    Date.now() - RUN_VISIBLE_AFTER_START_MS
+  ).toISOString();
 
   const { data, error } = await supabase
     .from("runs")
     .select("id,starts_at")
     .eq("court_id", courtId)
-    .gte("starts_at", nowIso)
+    .gte("starts_at", visibleCutoff)
     .order("starts_at");
 
   if (error) {
@@ -253,11 +260,14 @@ export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
     throw error;
   }
 
-  const rows = (data as RunRow[] | null) ?? [];
+  const rows = ((data as RunRow[] | null) ?? []).filter((row) =>
+    isRunVisible(row.starts_at)
+  );
   const rsvpCounts = await countRsvpsByRunId(rows.map((r) => r.id));
 
   return rows.map((row) => ({
     id: row.id,
+    startsAt: row.starts_at,
     time: formatRunTimeLabel(row.starts_at),
     players: rsvpCounts.get(row.id) ?? 0,
   }));

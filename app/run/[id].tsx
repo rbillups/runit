@@ -18,6 +18,11 @@ import {
   subscribeToRuns,
   type RunDetail,
 } from "@/services/live-runs";
+import {
+  getRunStatusLabel,
+  getRunStatusPhase,
+  isRunVisible,
+} from "@/utils/run-visibility";
 import { shareRun } from "@/utils/run-share";
 
 export default function RunDetailScreen() {
@@ -158,6 +163,10 @@ export default function RunDetailScreen() {
     );
   }
 
+  const runPhase = getRunStatusPhase(run.startsAt);
+  const runEnded = !isRunVisible(run.startsAt);
+  const statusLabel = getRunStatusLabel(run.startsAt);
+
   return (
     <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
       <ScrollView
@@ -217,6 +226,22 @@ export default function RunDetailScreen() {
           >
             {run.time}
           </Text>
+          <Text
+            style={{
+              color:
+                runPhase === "live" || runPhase === "likely-active"
+                  ? "#F97316"
+                  : "#9CA3AF",
+              fontSize: 14,
+              marginTop: 6,
+              fontWeight:
+                runPhase === "live" || runPhase === "likely-active"
+                  ? "600"
+                  : "400",
+            }}
+          >
+            {statusLabel}
+          </Text>
 
           <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 14 }}>
             Players RSVPed
@@ -234,15 +259,29 @@ export default function RunDetailScreen() {
         </View>
 
         <View style={{ marginTop: 16, gap: 10 }}>
+          {runEnded ? (
+            <Text
+              style={{
+                color: "#9CA3AF",
+                fontSize: 15,
+                textAlign: "center",
+                marginBottom: 4,
+              }}
+            >
+              This run has ended.
+            </Text>
+          ) : null}
+
           <Pressable
             onPress={handleRsvp}
-            disabled={rsvpBusy}
+            disabled={rsvpBusy || runEnded}
             style={({ pressed }) => ({
-              backgroundColor: rsvpBusy
-                ? "#3F3F46"
-                : pressed
-                  ? "#EA580C"
-                  : "#F97316",
+              backgroundColor:
+                rsvpBusy || runEnded
+                  ? "#3F3F46"
+                  : pressed
+                    ? "#EA580C"
+                    : "#F97316",
               paddingVertical: 14,
               borderRadius: 12,
               alignItems: "center",

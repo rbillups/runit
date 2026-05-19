@@ -17,6 +17,7 @@ import {
   type LiveCourt,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
+import { getCourtRunSummaryLabel } from "@/utils/run-visibility";
 
 type NearbyCourtRow = LiveCourt & {
   playersGoing: number;
@@ -49,7 +50,7 @@ export default function NearbyCourtsScreen() {
         ? locationLabel[0]
         : undefined;
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 16) + 72;
+  const bottomPad = Math.max(insets.bottom, 16) + 24;
   const [courts, setCourts] = useState<NearbyCourtRow[]>([]);
   const [sortCenter, setSortCenter] = useState<{
     lat: number;
@@ -74,7 +75,7 @@ export default function NearbyCourtsScreen() {
       base.map(async (court) => {
         const runs = await getRunsForCourt(court.id);
         const playersGoing = runs.reduce((sum, run) => sum + run.players, 0);
-        const nextRunTime = runs[0]?.time ?? null;
+        const nextRunTime = getCourtRunSummaryLabel(runs);
         return {
           ...court,
           playersGoing,
@@ -205,7 +206,10 @@ export default function NearbyCourtsScreen() {
 
       {item.nextRunTime ? (
         <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-          Next run ·{" "}
+          {item.nextRunTime === "Live now" ||
+          item.nextRunTime === "Likely active" ? null : (
+            <>Next run · </>
+          )}
           <Text style={{ color: "#F97316", fontWeight: "600" }}>
             {item.nextRunTime}
           </Text>
@@ -298,35 +302,6 @@ export default function NearbyCourtsScreen() {
           </View>
         }
       />
-
-      <View
-        style={{
-          position: "absolute",
-          left: 20,
-          right: 20,
-          bottom: Math.max(insets.bottom, 16),
-        }}
-        pointerEvents="box-none"
-      >
-        <Pressable
-          onPress={() => {}}
-          style={({ pressed }) => ({
-            backgroundColor: pressed ? "#EA580C" : "#F97316",
-            paddingVertical: 16,
-            borderRadius: 12,
-            alignItems: "center",
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.3,
-            shadowRadius: 8,
-            elevation: 6,
-          })}
-        >
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-            Start a Run
-          </Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

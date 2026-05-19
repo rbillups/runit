@@ -14,6 +14,11 @@ import {
   type LiveRun,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
+import {
+  getRunStatusLabel,
+  getRunStatusPhase,
+  partitionVisibleRuns,
+} from "@/utils/run-visibility";
 import { shareRun } from "@/utils/run-share";
 
 function Row({
@@ -169,6 +174,91 @@ export default function CourtDetailScreen() {
     });
   };
 
+  const { upcoming: upcomingRuns, active: activeRuns } =
+    partitionVisibleRuns(runs);
+
+  const renderRunCard = (run: LiveRun) => {
+    const statusLabel = getRunStatusLabel(run.startsAt);
+    const phase = getRunStatusPhase(run.startsAt);
+    const statusAccent = phase === "live" || phase === "likely-active";
+
+    return (
+      <View
+        key={run.id}
+        style={{
+          backgroundColor: "#171717",
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: statusAccent ? "#EA580C" : "#27272A",
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+        }}
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+          {run.time}
+        </Text>
+        <Text
+          style={{
+            color: statusAccent ? "#F97316" : "#9CA3AF",
+            fontSize: 13,
+            marginTop: 4,
+            fontWeight: statusAccent ? "600" : "400",
+          }}
+        >
+          {statusLabel}
+        </Text>
+        <Text style={{ color: "#D1D5DB", fontSize: 14, marginTop: 6 }}>
+          Players: {run.players}
+        </Text>
+
+        <Pressable
+          onPress={() => handleRsvp(run.id)}
+          disabled={rsvpRunId === run.id}
+          style={({ pressed }) => ({
+            marginTop: 10,
+            backgroundColor:
+              rsvpRunId === run.id
+                ? "#3F3F46"
+                : pressed
+                  ? "#EA580C"
+                  : "#F97316",
+            paddingVertical: 10,
+            borderRadius: 10,
+            alignItems: "center",
+          })}
+        >
+          <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
+            {rsvpRunId === run.id ? "RSVP'ing…" : "RSVP"}
+          </Text>
+        </Pressable>
+
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 8,
+            marginTop: 8,
+          }}
+        >
+          <OutlineButton
+            label="Share"
+            onPress={() => {
+              void handleShare(run);
+            }}
+          />
+          <OutlineButton
+            label="View Run"
+            onPress={() =>
+              router.push({
+                pathname: "/run/[id]",
+                params: { id: run.id },
+              })
+            }
+          />
+        </View>
+      </View>
+    );
+  };
+
   const handleShare = async (run: LiveRun) => {
     if (!court) {
       return;
@@ -302,79 +392,37 @@ export default function CourtDetailScreen() {
             </Text>
           ) : null}
 
-          {runs.map((run) => (
-            <View
-              key={run.id}
-              style={{
-                backgroundColor: "#171717",
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: "#27272A",
-                paddingVertical: 10,
-                paddingHorizontal: 12,
-              }}
-            >
-              <View
+          {activeRuns.length > 0 ? (
+            <>
+              <Text
                 style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
+                  color: "#F97316",
+                  fontSize: 14,
+                  fontWeight: "700",
+                  marginTop: runs.length > 0 && upcomingRuns.length === 0 ? 0 : 4,
                 }}
               >
-                <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-                  {run.time}
-                </Text>
-                <Text style={{ color: "#D1D5DB", fontSize: 14 }}>
-                  Players: {run.players}
-                </Text>
-              </View>
+                Active / likely active
+              </Text>
+              {activeRuns.map((run) => renderRunCard(run))}
+            </>
+          ) : null}
 
-              <Pressable
-                onPress={() => handleRsvp(run.id)}
-                disabled={rsvpRunId === run.id}
-                style={({ pressed }) => ({
-                  marginTop: 10,
-                  backgroundColor:
-                    rsvpRunId === run.id
-                      ? "#3F3F46"
-                      : pressed
-                        ? "#EA580C"
-                        : "#F97316",
-                  paddingVertical: 10,
-                  borderRadius: 10,
-                  alignItems: "center",
-                })}
-              >
-                <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
-                  {rsvpRunId === run.id ? "RSVP'ing…" : "RSVP"}
-                </Text>
-              </Pressable>
-
-              <View
+          {upcomingRuns.length > 0 ? (
+            <>
+              <Text
                 style={{
-                  flexDirection: "row",
-                  gap: 8,
-                  marginTop: 8,
+                  color: "#9CA3AF",
+                  fontSize: 14,
+                  fontWeight: "700",
+                  marginTop: activeRuns.length > 0 ? 8 : 0,
                 }}
               >
-                <OutlineButton
-                  label="Share"
-                  onPress={() => {
-                    void handleShare(run);
-                  }}
-                />
-                <OutlineButton
-                  label="View Run"
-                  onPress={() =>
-                    router.push({
-                      pathname: "/run/[id]",
-                      params: { id: run.id },
-                    })
-                  }
-                />
-              </View>
-            </View>
-          ))}
+                Upcoming
+              </Text>
+              {upcomingRuns.map((run) => renderRunCard(run))}
+            </>
+          ) : null}
         </View>
       </ScrollView>
 
