@@ -5,7 +5,10 @@
  * The mobile app calls this function via supabase.functions.invoke only.
  */
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import {
+  createClient,
+  type ServiceSupabaseClient,
+} from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -206,7 +209,7 @@ function normalizeGoogleRows(places: GooglePlace[]): CourtRow[] {
 }
 
 async function upsertDiscoveredCourts(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ServiceSupabaseClient,
   rows: CourtRow[]
 ): Promise<{ upsertedCount: number; errorMessage: string | null }> {
   if (rows.length === 0) {
@@ -286,7 +289,7 @@ function filterNearbyCourts(
 }
 
 async function queryCourtsNear(
-  supabase: ReturnType<typeof createClient>,
+  supabase: ServiceSupabaseClient,
   latitude: number,
   longitude: number
 ): Promise<{ courts: CourtRow[]; errorMessage: string | null }> {
