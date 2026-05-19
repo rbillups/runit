@@ -5,6 +5,15 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { ScreenBackButton } from "@/components/screen-back-button";
+import {
+  RunItColors,
+  RunItRadius,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItCardActive,
+  runItPrimaryButton,
+} from "@/constants/runItTheme";
 import { AuthRequiredError, createRun } from "@/services/live-runs";
 
 function getMinimumDate(): Date {
@@ -39,6 +48,16 @@ function normalizeCourtId(
     return courtId[0];
   }
   return undefined;
+}
+
+function formatRunTimePreview(date: Date): string {
+  return date.toLocaleString(undefined, {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 export default function CreateRunScreen() {
@@ -98,35 +117,54 @@ export default function CreateRunScreen() {
     <View
       style={{
         flex: 1,
-        backgroundColor: "#0B0B0B",
-        paddingHorizontal: 20,
-        paddingTop: insets.top + 16,
-        paddingBottom: Math.max(insets.bottom, 16),
+        backgroundColor: RunItColors.background,
+        paddingHorizontal: RunItSpacing.xl,
+        paddingTop: insets.top + RunItSpacing.lg,
+        paddingBottom: Math.max(insets.bottom, RunItSpacing.lg),
       }}
     >
       <ScreenBackButton />
-      <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
-        Create Run
+      <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.xs }}>
+        Post a Run
       </Text>
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 8 }}>
-        Pick a date and time between now + 30 minutes and tomorrow at 11:30 PM.
+      <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
+        Pick when you&apos;re hitting the court. Runs show up for players nearby.
       </Text>
 
       {!normalizedCourtId ? (
-        <Text style={{ color: "#EF4444", fontSize: 14, marginTop: 12 }}>
+        <Text style={{ color: RunItColors.error, fontSize: 14, marginTop: RunItSpacing.md }}>
           Missing court id. Go back and try again.
         </Text>
       ) : null}
 
+      <View style={{ ...runItCardActive(), marginTop: RunItSpacing.xxl }}>
+        <Text style={RunItTypography.label}>Your run time</Text>
+        <Text
+          style={{
+            color: RunItColors.accent,
+            fontSize: 20,
+            fontWeight: "800",
+            marginTop: RunItSpacing.sm,
+            lineHeight: 28,
+          }}
+        >
+          {formatRunTimePreview(selectedDate)}
+        </Text>
+        <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
+          Scroll to adjust — between 30 min from now and tomorrow 11:30 PM
+        </Text>
+      </View>
+
       <View
         style={{
-          marginTop: 16,
-          borderRadius: 12,
+          marginTop: RunItSpacing.lg,
+          borderRadius: RunItRadius.md,
           borderWidth: 1,
-          borderColor: "#27272A",
-          backgroundColor: "#171717",
-          paddingVertical: 6,
+          borderColor: RunItColors.borderSubtle,
+          backgroundColor: RunItColors.cardElevated,
+          paddingVertical: RunItSpacing.xs,
           alignItems: "center",
+          overflow: "hidden",
         }}
       >
         <DateTimePicker
@@ -141,27 +179,30 @@ export default function CreateRunScreen() {
             }
           }}
           themeVariant="dark"
-          textColor="#FFFFFF"
+          textColor={RunItColors.text}
         />
       </View>
+
+      <Text
+        style={{
+          ...RunItTypography.body,
+          marginTop: RunItSpacing.lg,
+          textAlign: "center",
+        }}
+      >
+        People nearby will be able to RSVP and see who&apos;s going.
+      </Text>
 
       <Pressable
         onPress={() => handleCreateRun()}
         disabled={!normalizedCourtId || saving}
         style={({ pressed }) => ({
-          marginTop: 24,
-          backgroundColor: !normalizedCourtId || saving
-            ? "#3F3F46"
-            : pressed
-              ? "#EA580C"
-              : "#F97316",
-          paddingVertical: 15,
-          borderRadius: 12,
-          alignItems: "center",
+          ...runItPrimaryButton(pressed, !normalizedCourtId || saving),
+          marginTop: RunItSpacing.xxl,
         })}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-          {saving ? "Creating…" : "Create Run"}
+        <Text style={RunItTypography.button}>
+          {saving ? "Posting…" : "Post Run"}
         </Text>
       </Pressable>
     </View>

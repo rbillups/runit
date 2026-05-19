@@ -14,6 +14,16 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItInput,
+  runItPrimaryButton,
+  runItScreenPadding,
+  runItSecondaryButton,
+} from "@/constants/runItTheme";
+import {
   getAuthSession,
   getAuthErrorMessage,
   getCurrentProfile,
@@ -166,33 +176,24 @@ export default function AuthScreen() {
 
   if (user) {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "#0B0B0B",
-          paddingTop: insets.top + 16,
-          paddingHorizontal: 20,
-          paddingBottom: Math.max(insets.bottom, 16),
+      <ScrollView
+        style={{ flex: 1, backgroundColor: RunItColors.background }}
+        contentContainerStyle={{
+          ...runItScreenPadding(insets),
+          paddingBottom: Math.max(insets.bottom, 16) + RunItSpacing.xxl,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
-          Account
+        <Text style={{ fontSize: 36, marginBottom: RunItSpacing.sm }}>👤</Text>
+        <Text style={RunItTypography.title}>Account</Text>
+        <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
+          Manage your profile and location.
         </Text>
 
-        <View
-          style={{
-            marginTop: 20,
-            padding: 16,
-            backgroundColor: "#171717",
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: "#27272A",
-          }}
-        >
-          <Text style={{ color: "#9CA3AF", fontSize: 13 }}>Email</Text>
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.xxl }}>
+          <Text style={RunItTypography.label}>Email</Text>
           <Text
             style={{
-              color: "#FFFFFF",
+              color: RunItColors.text,
               fontSize: 16,
               fontWeight: "600",
               marginTop: 4,
@@ -201,14 +202,14 @@ export default function AuthScreen() {
             {user.email ?? "—"}
           </Text>
 
-          <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 14 }}>
+          <Text style={{ ...RunItTypography.label, marginTop: RunItSpacing.lg }}>
             Username
           </Text>
           <Text
             style={{
-              color: profile?.username ? "#F97316" : "#6B7280",
+              color: profile?.username ? RunItColors.accent : RunItColors.textDim,
               fontSize: 16,
-              fontWeight: "600",
+              fontWeight: "700",
               marginTop: 4,
             }}
           >
@@ -218,15 +219,14 @@ export default function AuthScreen() {
 
         <Text
           style={{
-            color: "#FFFFFF",
-            fontSize: 16,
-            fontWeight: "700",
-            marginTop: 24,
+            ...RunItTypography.titleSm,
+            fontSize: 18,
+            marginTop: RunItSpacing.xxl,
           }}
         >
           Location
         </Text>
-        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6, lineHeight: 20 }}>
+        <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.sm }}>
           Refresh nearby courts using your current location, or enter a city manually.
         </Text>
 
@@ -234,101 +234,73 @@ export default function AuthScreen() {
           onPress={() => void handleUpdateLocation()}
           disabled={locationBusy || busy}
           style={({ pressed }) => ({
-            marginTop: 14,
-            backgroundColor:
-              locationBusy || busy
-                ? "#3F3F46"
-                : pressed
-                  ? "#262626"
-                  : "#171717",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
-            borderWidth: 1,
-            borderColor: "#3F3F46",
+            ...runItSecondaryButton(pressed),
+            marginTop: RunItSpacing.lg,
+            opacity: locationBusy || busy ? 0.6 : 1,
           })}
         >
           {locationBusy ? (
-            <ActivityIndicator color="#F97316" />
+            <ActivityIndicator color={RunItColors.accent} />
           ) : (
-            <Text style={{ color: "#F97316", fontSize: 15, fontWeight: "600" }}>
-              Update with current location
-            </Text>
+            <Text style={RunItTypography.link}>Update with current location</Text>
           )}
         </Pressable>
 
         <Pressable
           onPress={() => router.push("/manual-location")}
           disabled={locationBusy || busy}
-          style={{ marginTop: 10, alignItems: "center" }}
+          style={{ marginTop: RunItSpacing.md, alignItems: "center" }}
         >
-          <Text style={{ color: "#9CA3AF", fontSize: 14 }}>Enter city manually</Text>
+          <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
+            Enter city manually
+          </Text>
         </Pressable>
 
         <Pressable
           onPress={() => void handleSignOut()}
           disabled={busy}
           style={({ pressed }) => ({
-            marginTop: 24,
-            backgroundColor: busy
-              ? "#3F3F46"
-              : pressed
-                ? "#EA580C"
-                : "#F97316",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
+            ...runItPrimaryButton(pressed, busy),
+            marginTop: RunItSpacing.xxl,
           })}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={RunItColors.text} />
           ) : (
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-              Sign Out
-            </Text>
+            <Text style={RunItTypography.button}>Sign Out</Text>
           )}
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <Text style={{ color: "#9CA3AF", fontSize: 15, textAlign: "center" }}>
+        <Pressable onPress={() => router.back()} style={{ marginTop: RunItSpacing.lg }}>
+          <Text
+            style={{
+              color: RunItColors.textMuted,
+              fontSize: 15,
+              textAlign: "center",
+            }}
+          >
             Close
           </Text>
         </Pressable>
-      </View>
+      </ScrollView>
     );
   }
 
   if (screenState === "confirm-email") {
     return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: "#0B0B0B",
-          paddingTop: insets.top + 16,
-          paddingHorizontal: 20,
-          paddingBottom: Math.max(insets.bottom, 16),
-        }}
-      >
-        <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
-          Check your email
-        </Text>
-        <Text
-          style={{
-            color: "#9CA3AF",
-            fontSize: 15,
-            marginTop: 12,
-            lineHeight: 22,
-          }}
-        >
+      <View style={runItScreenPadding(insets)}>
+        <Text style={{ fontSize: 40, marginBottom: RunItSpacing.sm }}>✉️</Text>
+        <Text style={RunItTypography.title}>Check your email</Text>
+        <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.md }}>
           We sent a confirmation link to{" "}
-          <Text style={{ color: "#F3F4F6", fontWeight: "600" }}>
+          <Text style={{ color: RunItColors.text, fontWeight: "700" }}>
             {pendingConfirmEmail || email.trim()}
           </Text>
           . Confirm your email, then come back and sign in.
         </Text>
 
         {errorMessage ? (
-          <Text style={{ color: "#EF4444", fontSize: 14, marginTop: 16 }}>
+          <Text style={{ color: RunItColors.error, fontSize: 14, marginTop: RunItSpacing.lg }}>
             {errorMessage}
           </Text>
         ) : null}
@@ -337,45 +309,29 @@ export default function AuthScreen() {
           onPress={() => void handleConfirmedEmail()}
           disabled={busy}
           style={({ pressed }) => ({
-            marginTop: 28,
-            backgroundColor: busy
-              ? "#3F3F46"
-              : pressed
-                ? "#EA580C"
-                : "#F97316",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
+            ...runItPrimaryButton(pressed, busy),
+            marginTop: RunItSpacing.xxxl,
           })}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={RunItColors.text} />
           ) : (
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-              I confirmed my email
-            </Text>
+            <Text style={RunItTypography.button}>I confirmed my email</Text>
           )}
         </Pressable>
 
         <Pressable
           onPress={handleBackToSignIn}
           style={({ pressed }) => ({
-            marginTop: 12,
-            backgroundColor: pressed ? "#262626" : "#171717",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
-            borderWidth: 1,
-            borderColor: "#3F3F46",
+            ...runItSecondaryButton(pressed),
+            marginTop: RunItSpacing.md,
           })}
         >
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>
-            Back to Sign In
-          </Text>
+          <Text style={RunItTypography.buttonSm}>Back to Sign In</Text>
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={{ marginTop: 20 }}>
-          <Text style={{ color: "#6B7280", fontSize: 14, textAlign: "center" }}>
+        <Pressable onPress={() => router.back()} style={{ marginTop: RunItSpacing.xl }}>
+          <Text style={{ color: RunItColors.textDim, fontSize: 14, textAlign: "center" }}>
             Cancel
           </Text>
         </Pressable>
@@ -385,78 +341,77 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: "#0B0B0B" }}
+      style={{ flex: 1, backgroundColor: RunItColors.background }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          paddingTop: insets.top + 16,
-          paddingHorizontal: 20,
+          paddingTop: insets.top + RunItSpacing.lg,
+          paddingHorizontal: RunItSpacing.xl,
           paddingBottom: Math.max(insets.bottom, 24),
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
-          {authMode === "signin" ? "Sign In" : "Sign Up"}
+        <Text style={{ fontSize: 40, marginBottom: RunItSpacing.sm }}>🏀</Text>
+        <Text style={RunItTypography.title}>
+          {authMode === "signin" ? "Welcome back" : "Join RunIt"}
         </Text>
-        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 8 }}>
-          Use email and password to RSVP and start runs.
+        <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
+          {authMode === "signin"
+            ? "Sign in to RSVP and post runs at courts near you."
+            : "Create an account to RSVP and start runs."}
         </Text>
 
-        <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 20 }}>
-          Email
-        </Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          placeholder="you@example.com"
-          placeholderTextColor="#6B7280"
-          style={{
-            marginTop: 6,
-            backgroundColor: "#171717",
-            borderWidth: 1,
-            borderColor: "#27272A",
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            color: "#FFFFFF",
-            fontSize: 16,
-          }}
-        />
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.xxl }}>
+          <Text style={RunItTypography.label}>Email</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            placeholder="you@example.com"
+            placeholderTextColor={RunItColors.textDim}
+            style={runItInput()}
+          />
 
-        <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 14 }}>
-          Password
-        </Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          placeholder="••••••••"
-          placeholderTextColor="#6B7280"
-          style={{
-            marginTop: 6,
-            backgroundColor: "#171717",
-            borderWidth: 1,
-            borderColor: "#27272A",
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            color: "#FFFFFF",
-            fontSize: 16,
-          }}
-        />
+          <Text style={{ ...RunItTypography.label, marginTop: RunItSpacing.lg }}>
+            Password
+          </Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            placeholder="••••••••"
+            placeholderTextColor={RunItColors.textDim}
+            style={runItInput()}
+          />
+        </View>
 
         {errorMessage ? (
-          <Text style={{ color: "#EF4444", fontSize: 14, marginTop: 12 }}>
-            {errorMessage}
-          </Text>
+          <View
+            style={{
+              marginTop: RunItSpacing.lg,
+              padding: RunItSpacing.md,
+              borderRadius: 10,
+              backgroundColor: RunItColors.errorSoft,
+              borderWidth: 1,
+              borderColor: "rgba(239, 68, 68, 0.35)",
+            }}
+          >
+            <Text style={{ color: RunItColors.error, fontSize: 14 }}>{errorMessage}</Text>
+          </View>
         ) : null}
 
         {infoMessage ? (
-          <Text style={{ color: "#F97316", fontSize: 14, marginTop: 12 }}>
+          <Text
+            style={{
+              color: RunItColors.accent,
+              fontSize: 14,
+              marginTop: RunItSpacing.lg,
+              lineHeight: 20,
+            }}
+          >
             {infoMessage}
           </Text>
         ) : null}
@@ -465,22 +420,14 @@ export default function AuthScreen() {
           onPress={() => void handleSubmit()}
           disabled={busy || !email.trim() || !password}
           style={({ pressed }) => ({
-            marginTop: 24,
-            backgroundColor:
-              busy || !email.trim() || !password
-                ? "#3F3F46"
-                : pressed
-                  ? "#EA580C"
-                  : "#F97316",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
+            ...runItPrimaryButton(pressed, busy || !email.trim() || !password),
+            marginTop: RunItSpacing.xxl,
           })}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={RunItColors.text} />
           ) : (
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+            <Text style={RunItTypography.button}>
               {authMode === "signin" ? "Sign In" : "Create Account"}
             </Text>
           )}
@@ -492,17 +439,17 @@ export default function AuthScreen() {
             setErrorMessage(null);
             setInfoMessage(null);
           }}
-          style={{ marginTop: 16 }}
+          style={{ marginTop: RunItSpacing.lg }}
         >
-          <Text style={{ color: "#9CA3AF", fontSize: 14, textAlign: "center" }}>
+          <Text style={{ color: RunItColors.textMuted, fontSize: 14, textAlign: "center" }}>
             {authMode === "signin"
               ? "Need an account? Sign up"
               : "Already have an account? Sign in"}
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={{ marginTop: 20 }}>
-          <Text style={{ color: "#6B7280", fontSize: 14, textAlign: "center" }}>
+        <Pressable onPress={() => router.back()} style={{ marginTop: RunItSpacing.xl }}>
+          <Text style={{ color: RunItColors.textDim, fontSize: 14, textAlign: "center" }}>
             Cancel
           </Text>
         </Pressable>

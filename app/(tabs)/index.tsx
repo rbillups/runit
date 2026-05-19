@@ -2,6 +2,15 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  RunItColors,
+  RunItRadius,
+  RunItSpacing,
+  RunItTypography,
+  runItGhostButton,
+  runItPrimaryButton,
+  runItScreenPadding,
+} from "@/constants/runItTheme";
 import { getGrantedGpsCoords } from "@/services/location";
 
 export default function HomeScreen() {
@@ -30,30 +39,20 @@ export default function HomeScreen() {
   };
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0B0B0B",
-        paddingTop: insets.top + 8,
-        paddingHorizontal: 20,
-        paddingBottom: insets.bottom + 24,
-      }}
-    >
+    <View style={runItScreenPadding(insets)}>
       <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
         <Pressable
           onPress={() => router.push("/auth")}
           style={({ pressed }) => ({
-            paddingVertical: 8,
+            paddingVertical: RunItSpacing.sm,
             paddingHorizontal: 14,
-            borderRadius: 10,
-            backgroundColor: pressed ? "#262626" : "#171717",
+            borderRadius: RunItRadius.sm,
+            backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.cardElevated,
             borderWidth: 1,
-            borderColor: "#3F3F46",
+            borderColor: RunItColors.borderAccent,
           })}
         >
-          <Text style={{ color: "#F97316", fontSize: 14, fontWeight: "600" }}>
-            Account
-          </Text>
+          <Text style={RunItTypography.link}>Account</Text>
         </Pressable>
       </View>
 
@@ -62,45 +61,64 @@ export default function HomeScreen() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          paddingHorizontal: 4,
+          paddingHorizontal: RunItSpacing.xs,
         }}
       >
-      <Text style={{ color: "white", fontSize: 34, fontWeight: "bold" }}>
-        RunIt
-      </Text>
+        <Text style={{ fontSize: 56, marginBottom: RunItSpacing.sm }}>🏀</Text>
+        <Text style={[RunItTypography.hero, { textAlign: "center" }]}>RunIt</Text>
+        <Text
+          style={{
+            ...RunItTypography.subtitle,
+            marginTop: RunItSpacing.md,
+            textAlign: "center",
+            fontWeight: "600",
+            color: RunItColors.textSecondary,
+          }}
+        >
+          Find pickup runs at courts near you
+        </Text>
+        <Text
+          style={{
+            ...RunItTypography.body,
+            marginTop: RunItSpacing.sm,
+            textAlign: "center",
+            maxWidth: 300,
+          }}
+        >
+          See who&apos;s hooping before you leave the house.
+        </Text>
 
-      <Text
-        style={{
-          color: "#9CA3AF",
-          fontSize: 16,
-          marginTop: 12,
-          textAlign: "center",
-        }}
-      >
-        Never pull up to an empty court again
-      </Text>
+        <Pressable
+          onPress={() => void handleGetStarted()}
+          disabled={starting}
+          style={({ pressed }) => ({
+            ...runItPrimaryButton(pressed, starting),
+            marginTop: RunItSpacing.xxxl,
+            width: "100%",
+            maxWidth: 320,
+          })}
+        >
+          {starting ? (
+            <ActivityIndicator color={RunItColors.text} />
+          ) : (
+            <Text style={RunItTypography.button}>Find Runs Near Me</Text>
+          )}
+        </Pressable>
 
-      <Pressable
-        onPress={() => void handleGetStarted()}
-        disabled={starting}
-        style={{
-          marginTop: 28,
-          backgroundColor: starting ? "#3F3F46" : "#F97316",
-          paddingVertical: 14,
-          paddingHorizontal: 28,
-          borderRadius: 10,
-          minWidth: 160,
-          alignItems: "center",
-        }}
-      >
-        {starting ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
-            Get Started
+        <Pressable
+          onPress={() => router.push("/manual-location")}
+          disabled={starting}
+          style={({ pressed }) => ({
+            ...runItGhostButton(pressed),
+            marginTop: RunItSpacing.md,
+            width: "100%",
+            maxWidth: 320,
+          })}
+        >
+          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
+            Enter City Manually
           </Text>
-        )}
-      </Pressable>
+        </Pressable>
       </View>
     </View>
   );

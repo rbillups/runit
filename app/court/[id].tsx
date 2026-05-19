@@ -21,7 +21,17 @@ import {
   getRunStatusPhase,
   partitionVisibleRuns,
 } from "@/utils/run-visibility";
+import { RunItBadge } from "@/components/run-it-badge";
 import { ScreenBackButton } from "@/components/screen-back-button";
+import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItCardActive,
+  runItPrimaryButton,
+  runItSecondaryButton,
+} from "@/constants/runItTheme";
 import { shareRun } from "@/utils/run-share";
 
 function Row({
@@ -36,11 +46,11 @@ function Row({
   first?: boolean;
 }) {
   return (
-    <View style={{ marginTop: first ? 0 : 12 }}>
-      <Text style={{ color: "#9CA3AF", fontSize: 13 }}>{label}</Text>
+    <View style={{ marginTop: first ? 0 : RunItSpacing.md }}>
+      <Text style={RunItTypography.label}>{label}</Text>
       <Text
         style={{
-          color: valueAccent ? "#F97316" : "#F3F4F6",
+          color: valueAccent ? RunItColors.accent : RunItColors.textSecondary,
           fontSize: 16,
           fontWeight: "600",
           marginTop: 4,
@@ -66,15 +76,11 @@ function OutlineButton({
       onPress={onPress}
       style={({ pressed }) => ({
         flex: flex ?? 1,
-        backgroundColor: pressed ? "#262626" : "#171717",
+        ...(runItSecondaryButton(pressed) as object),
         paddingVertical: 10,
-        borderRadius: 10,
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: "#3F3F46",
       })}
     >
-      <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "600" }}>
+      <Text style={RunItTypography.buttonSm}>
         {label}
       </Text>
     </Pressable>
@@ -195,50 +201,69 @@ export default function CourtDetailScreen() {
     return (
       <View
         key={run.id}
-        style={{
-          backgroundColor: "#171717",
-          borderRadius: 10,
-          borderWidth: 1,
-          borderColor: statusAccent ? "#EA580C" : "#27272A",
-          paddingVertical: 10,
-          paddingHorizontal: 12,
-        }}
+        style={
+          statusAccent
+            ? runItCardActive({ paddingVertical: 14, paddingHorizontal: 14 })
+            : runItCard({ paddingVertical: 14, paddingHorizontal: 14 })
+        }
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-          {run.time}
-        </Text>
-        <Text
+        <View
           style={{
-            color: statusAccent ? "#F97316" : "#9CA3AF",
-            fontSize: 13,
-            marginTop: 4,
-            fontWeight: statusAccent ? "600" : "400",
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: RunItSpacing.sm,
           }}
         >
-          {statusLabel}
+          <Text
+            style={{
+              color: RunItColors.text,
+              fontSize: 17,
+              fontWeight: "800",
+              flex: 1,
+            }}
+          >
+            {run.time}
+          </Text>
+          {statusAccent ? (
+            <RunItBadge
+              label={statusLabel}
+              variant={
+                phase === "live" ? "live" : "active"
+              }
+            />
+          ) : (
+            <Text
+              style={{
+                color: RunItColors.textMuted,
+                fontSize: 12,
+                fontWeight: "600",
+              }}
+            >
+              {statusLabel}
+            </Text>
+          )}
+        </View>
+
+        <Text style={{ color: RunItColors.textMuted, fontSize: 14, marginTop: RunItSpacing.sm }}>
+          <Text style={{ color: RunItColors.text, fontWeight: "700" }}>
+            {run.players}
+          </Text>{" "}
+          {run.players === 1 ? "player" : "players"} going
         </Text>
-        <Text style={{ color: "#D1D5DB", fontSize: 14, marginTop: 6 }}>
-          Players: {run.players}
-        </Text>
-        <RunAttendees attendees={run.attendees} compact />
+        <RunAttendees attendees={run.attendees} compact label="Who's going" />
 
         <Pressable
           onPress={() => handleRsvp(run.id)}
           disabled={rsvpRunId === run.id}
           style={({ pressed }) => ({
-            marginTop: 10,
-            backgroundColor:
-              rsvpRunId === run.id
-                ? "#3F3F46"
-                : pressed
-                  ? "#EA580C"
-                  : "#F97316",
-            paddingVertical: 10,
-            borderRadius: 10,
-            alignItems: "center",
+            ...runItPrimaryButton(pressed, rsvpRunId === run.id),
+            marginTop: RunItSpacing.md,
+            paddingVertical: 12,
+            minHeight: 44,
           })}
         >
-          <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
+          <Text style={RunItTypography.buttonSm}>
             {rsvpRunId === run.id ? "RSVP'ing…" : "RSVP"}
           </Text>
         </Pressable>
@@ -302,7 +327,7 @@ export default function CourtDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           paddingTop: insets.top + 16,
           paddingHorizontal: 20,
         }}
@@ -320,13 +345,14 @@ export default function CourtDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           justifyContent: "center",
           alignItems: "center",
           padding: 24,
         }}
       >
-        <Text style={{ color: "#9CA3AF", fontSize: 16 }}>Loading…</Text>
+        <Text style={{ fontSize: 32, marginBottom: RunItSpacing.md }}>🏀</Text>
+        <Text style={RunItTypography.body}>Loading court…</Text>
       </View>
     );
   }
@@ -336,7 +362,7 @@ export default function CourtDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           paddingTop: insets.top + 16,
           paddingHorizontal: 20,
         }}
@@ -350,71 +376,98 @@ export default function CourtDetailScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
+    <View style={{ flex: 1, backgroundColor: RunItColors.background }}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 16,
-          paddingBottom: Math.max(insets.bottom, 20) + 24,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingTop: insets.top + RunItSpacing.lg,
+          paddingBottom: Math.max(insets.bottom, 20) + 100,
         }}
       >
         <ScreenBackButton />
-        <Text
-          style={{
-            color: "#FFFFFF",
-            fontSize: 24,
-            fontWeight: "700",
-          }}
-        >
+        <Text style={{ ...RunItTypography.titleSm, marginTop: RunItSpacing.xs }}>
           {court.name}
         </Text>
 
+        {court.address ? (
+          <Text
+            style={{
+              ...RunItTypography.body,
+              marginTop: RunItSpacing.sm,
+            }}
+            numberOfLines={2}
+          >
+            {court.address}
+          </Text>
+        ) : null}
+
         <View
           style={{
-            marginTop: 20,
-            padding: 16,
-            backgroundColor: "#171717",
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: "#27272A",
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: RunItSpacing.sm,
+            marginTop: RunItSpacing.md,
           }}
         >
-          <Row first label="Court name" value={court.name} />
-          <Row label="Type" value={court.type} />
+          <RunItBadge label={court.type} variant="type" />
           {distanceMiles != null ? (
-            <Row label="Distance" value={`${distanceMiles.toFixed(1)} mi`} />
+            <RunItBadge
+              label={`${distanceMiles.toFixed(1)} mi away`}
+              variant="type"
+            />
+          ) : null}
+        </View>
+
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.xxl }}>
+          <Row first label="Court" value={court.name} />
+          <Row label="Type" value={court.type} valueAccent />
+          {distanceMiles != null ? (
+            <Row
+              label="Distance"
+              value={`${distanceMiles.toFixed(1)} mi`}
+              valueAccent
+            />
           ) : null}
         </View>
 
         <Text
           style={{
-            color: "#FFFFFF",
-            fontSize: 18,
-            fontWeight: "700",
-            marginTop: 28,
+            ...RunItTypography.titleSm,
+            fontSize: 20,
+            marginTop: RunItSpacing.xxxl,
           }}
         >
-          Runs
+          Runs at this court
+        </Text>
+        <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
+          RSVP to let others know you&apos;re pulling up.
         </Text>
 
-        <View style={{ marginTop: 14, gap: 10 }}>
+        <View style={{ marginTop: RunItSpacing.lg, gap: RunItSpacing.md }}>
           {runs.length === 0 ? (
-            <Text style={{ color: "#9CA3AF", fontSize: 14 }}>
-              No runs posted yet. Start one.
-            </Text>
+            <View style={runItCard()}>
+              <Text style={{ fontSize: 28, marginBottom: RunItSpacing.sm }}>🏀</Text>
+              <Text style={{ color: RunItColors.text, fontWeight: "700", fontSize: 16 }}>
+                No runs posted yet
+              </Text>
+              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.xs }}>
+                Be the first — start a run below.
+              </Text>
+            </View>
           ) : null}
 
           {activeRuns.length > 0 ? (
             <>
               <Text
                 style={{
-                  color: "#F97316",
-                  fontSize: 14,
-                  fontWeight: "700",
-                  marginTop: runs.length > 0 && upcomingRuns.length === 0 ? 0 : 4,
+                  color: RunItColors.accent,
+                  fontSize: 13,
+                  fontWeight: "800",
+                  letterSpacing: 0.8,
+                  textTransform: "uppercase",
                 }}
               >
-                Active / likely active
+                🔥 Active now
               </Text>
               {activeRuns.map((run) => renderRunCard(run))}
             </>
@@ -424,10 +477,8 @@ export default function CourtDetailScreen() {
             <>
               <Text
                 style={{
-                  color: "#9CA3AF",
-                  fontSize: 14,
-                  fontWeight: "700",
-                  marginTop: activeRuns.length > 0 ? 8 : 0,
+                  ...RunItTypography.label,
+                  marginTop: activeRuns.length > 0 ? RunItSpacing.sm : 0,
                 }}
               >
                 Upcoming
@@ -440,27 +491,19 @@ export default function CourtDetailScreen() {
 
       <View
         style={{
-          paddingHorizontal: 20,
-          paddingBottom: Math.max(insets.bottom, 16),
-          paddingTop: 12,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingBottom: Math.max(insets.bottom, RunItSpacing.lg),
+          paddingTop: RunItSpacing.md,
           borderTopWidth: 1,
-          borderTopColor: "#27272A",
-          backgroundColor: "#0B0B0B",
-          gap: 10,
+          borderTopColor: RunItColors.borderSubtle,
+          backgroundColor: RunItColors.background,
         }}
       >
         <Pressable
           onPress={handleStartRun}
-          style={({ pressed }) => ({
-            backgroundColor: pressed ? "#EA580C" : "#F97316",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
-          })}
+          style={({ pressed }) => runItPrimaryButton(pressed)}
         >
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-            Start a Run
-          </Text>
+          <Text style={RunItTypography.button}>Start a Run</Text>
         </Pressable>
       </View>
     </View>

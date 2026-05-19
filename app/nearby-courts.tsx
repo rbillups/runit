@@ -10,6 +10,16 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { RunItBadge } from "@/components/run-it-badge";
+import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  getCourtListBadgeVariant,
+  runItCard,
+  runItSearchInput,
+  runItSecondaryButton,
+} from "@/constants/runItTheme";
 import {
   discoverCourts,
   getRunsForCourt,
@@ -47,6 +57,13 @@ function matchesCourtSearch(court: NearbyCourtRow, query: string): boolean {
     .join(" ")
     .toLowerCase();
   return haystack.includes(q);
+}
+
+function getRunStatusLabel(nextRunTime: string | null): string {
+  if (!nextRunTime) {
+    return "No runs yet";
+  }
+  return nextRunTime;
 }
 
 export default function NearbyCourtsScreen() {
@@ -169,149 +186,145 @@ export default function NearbyCourtsScreen() {
     }
   };
 
-  const renderItem: ListRenderItem<NearbyCourtRow> = ({ item }) => (
-    <Pressable
-      onPress={() =>
-        router.push({
-          pathname: "/court/[id]",
-          params: {
-            id: item.id,
-            latitude: String(sortCenter?.lat ?? item.latitude),
-            longitude: String(sortCenter?.lon ?? item.longitude),
-          },
-        })
-      }
-      style={({ pressed }) => ({
-        backgroundColor: pressed ? "#222222" : "#171717",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#27272A",
-        padding: 16,
-        marginBottom: 12,
-      })}
-    >
-      <Text
-        style={{
-          color: "#FFFFFF",
-          fontSize: 18,
-          fontWeight: "700",
-        }}
+  const renderItem: ListRenderItem<NearbyCourtRow> = ({ item }) => {
+    const statusVariant = getCourtListBadgeVariant(item.nextRunTime);
+    const isHot =
+      item.nextRunTime === "Live now" || item.nextRunTime === "Likely active";
+
+    return (
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: "/court/[id]",
+            params: {
+              id: item.id,
+              latitude: String(sortCenter?.lat ?? item.latitude),
+              longitude: String(sortCenter?.lon ?? item.longitude),
+            },
+          })
+        }
+        style={({ pressed }) => ({
+          ...runItCard({
+            marginBottom: RunItSpacing.md,
+            borderColor: isHot ? RunItColors.accentBorder : RunItColors.borderSubtle,
+            backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.cardElevated,
+          }),
+        })}
       >
-        {item.name}
-      </Text>
-
-      {item.address ? (
         <Text
-          style={{ color: "#9CA3AF", fontSize: 13, marginTop: 6 }}
-          numberOfLines={2}
+          style={{
+            color: RunItColors.text,
+            fontSize: 19,
+            fontWeight: "800",
+            letterSpacing: -0.3,
+          }}
         >
-          {item.address}
+          {item.name}
         </Text>
-      ) : null}
 
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 10 }}>
-        Distance ·{" "}
-        <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
-          {item.distanceMiles.toFixed(1)} mi
-        </Text>
-      </Text>
-
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-        Setting ·{" "}
-        <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
-          {item.type}
-        </Text>
-      </Text>
-
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-        Players going ·{" "}
-        <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
-          {item.playersGoing}
-        </Text>
-      </Text>
-
-      {item.nextRunTime ? (
-        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-          {item.nextRunTime === "Live now" ||
-          item.nextRunTime === "Likely active" ? null : (
-            <>Next run · </>
-          )}
-          <Text style={{ color: "#F97316", fontWeight: "600" }}>
-            {item.nextRunTime}
+        {item.address ? (
+          <Text
+            style={{ color: RunItColors.textMuted, fontSize: 13, marginTop: 6, lineHeight: 18 }}
+            numberOfLines={2}
+          >
+            {item.address}
           </Text>
-        </Text>
-      ) : (
-        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6 }}>
-          No active runs yet
-        </Text>
-      )}
-    </Pressable>
-  );
+        ) : null}
+
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: RunItSpacing.sm,
+            marginTop: RunItSpacing.md,
+          }}
+        >
+          <RunItBadge
+            label={`${item.distanceMiles.toFixed(1)} mi`}
+            variant="type"
+          />
+          <RunItBadge label={item.type} variant="type" />
+          <RunItBadge
+            label={getRunStatusLabel(item.nextRunTime)}
+            variant={statusVariant}
+          />
+        </View>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginTop: RunItSpacing.md,
+            paddingTop: RunItSpacing.md,
+            borderTopWidth: 1,
+            borderTopColor: RunItColors.border,
+          }}
+        >
+          <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
+            <Text style={{ color: RunItColors.text, fontWeight: "700" }}>
+              {item.playersGoing}
+            </Text>
+            {" "}
+            {item.playersGoing === 1 ? "player" : "players"} going
+          </Text>
+        </View>
+      </Pressable>
+    );
+  };
 
   const listEmpty = loading ? (
-    <View style={{ alignItems: "center", paddingVertical: 48 }}>
-      <ActivityIndicator color="#F97316" size="large" />
-      <Text style={{ color: "#9CA3AF", marginTop: 16, fontSize: 15 }}>
+    <View style={{ alignItems: "center", paddingVertical: 56 }}>
+      <Text style={{ fontSize: 36, marginBottom: RunItSpacing.md }}>🏀</Text>
+      <ActivityIndicator color={RunItColors.accent} size="large" />
+      <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.lg }}>
         Finding courts near you…
       </Text>
     </View>
   ) : courts.length === 0 ? (
-    <View style={{ paddingVertical: 32, alignItems: "center" }}>
+    <View style={{ paddingVertical: 40, alignItems: "center", paddingHorizontal: 12 }}>
+      <Text style={{ fontSize: 40, marginBottom: RunItSpacing.md }}>🏟️</Text>
+      <Text style={{ ...RunItTypography.titleSm, textAlign: "center" }}>
+        No courts found yet
+      </Text>
       <Text
         style={{
-          color: "#9CA3AF",
-          fontSize: 16,
+          ...RunItTypography.body,
+          marginTop: RunItSpacing.sm,
           textAlign: "center",
-          lineHeight: 22,
         }}
       >
-        No courts found nearby yet
+        Try another city or check back later as more courts are added.
       </Text>
     </View>
   ) : (
     <View style={{ paddingVertical: 32, paddingHorizontal: 8, alignItems: "center" }}>
-      <Text
-        style={{
-          color: "#FFFFFF",
-          fontSize: 17,
-          fontWeight: "600",
-          textAlign: "center",
-        }}
-      >
+      <Text style={{ ...RunItTypography.titleSm, textAlign: "center" }}>
         No matching courts
       </Text>
       <Text
         style={{
-          color: "#9CA3AF",
-          fontSize: 15,
+          ...RunItTypography.body,
           textAlign: "center",
-          lineHeight: 22,
-          marginTop: 8,
+          marginTop: RunItSpacing.sm,
         }}
       >
-        Nothing matches "{trimmedSearch}". Try another name or address.
+        Nothing matches &quot;{trimmedSearch}&quot;. Try another name or address.
       </Text>
       <Pressable
         onPress={() => setSearchQuery("")}
         style={({ pressed }) => ({
-          marginTop: 16,
-          paddingVertical: 10,
-          paddingHorizontal: 16,
-          borderRadius: 10,
-          backgroundColor: pressed ? "#262626" : "#171717",
-          borderWidth: 1,
-          borderColor: "#3F3F46",
+          ...runItSecondaryButton(pressed),
+          marginTop: RunItSpacing.lg,
+          paddingHorizontal: RunItSpacing.xl,
         })}
       >
-        <Text style={{ color: "#F97316", fontSize: 14, fontWeight: "600" }}>
-          Clear search
-        </Text>
+        <Text style={RunItTypography.link}>Clear search</Text>
       </Pressable>
     </View>
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
+    <View style={{ flex: 1, backgroundColor: RunItColors.background }}>
       <FlatList
         data={filteredCourts}
         keyExtractor={(item) => item.id}
@@ -323,94 +336,62 @@ export default function NearbyCourtsScreen() {
         ListEmptyComponent={listEmpty}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 16,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingTop: insets.top + RunItSpacing.lg,
           paddingBottom: bottomPad,
         }}
         ListHeaderComponent={
-          <View style={{ marginBottom: 20 }}>
+          <View style={{ marginBottom: RunItSpacing.xl }}>
             <ScreenBackButton />
-            <Text
-              style={{
-                color: "#FFFFFF",
-                fontSize: 28,
-                fontWeight: "700",
-              }}
-            >
+            <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.xs }}>
               Nearby Courts
             </Text>
             {locationLabelStr ? (
-              <Text
-                style={{
-                  color: "#9CA3AF",
-                  fontSize: 14,
-                  marginTop: 8,
-                  lineHeight: 20,
-                }}
-              >
+              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.sm }}>
                 Showing courts near{" "}
-                <Text style={{ color: "#F97316", fontWeight: "600" }}>
+                <Text style={{ color: RunItColors.accent, fontWeight: "700" }}>
                   {locationLabelStr}
                 </Text>
               </Text>
-            ) : null}
+            ) : (
+              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.sm }}>
+                Pick a court to see runs and RSVP.
+              </Text>
+            )}
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search courts by name or address"
-              placeholderTextColor="#6B7280"
+              placeholder="Search by name or address"
+              placeholderTextColor={RunItColors.textDim}
               autoCapitalize="none"
               autoCorrect={false}
               clearButtonMode="while-editing"
-              style={{
-                marginTop: 16,
-                backgroundColor: "#171717",
-                borderWidth: 1,
-                borderColor: showSearchEmpty ? "#EA580C" : "#27272A",
-                borderRadius: 10,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                color: "#FFFFFF",
-                fontSize: 16,
-              }}
+              style={runItSearchInput(showSearchEmpty)}
             />
             {showSearchEmpty ? (
               <View
                 style={{
-                  marginTop: 12,
-                  padding: 14,
-                  backgroundColor: "#171717",
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: "#27272A",
+                  ...runItCard(),
+                  marginTop: RunItSpacing.md,
+                  borderColor: RunItColors.accentBorder,
                 }}
               >
-                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}>
+                <Text style={{ color: RunItColors.text, fontSize: 15, fontWeight: "700" }}>
                   No matching courts
                 </Text>
-                <Text
-                  style={{
-                    color: "#9CA3AF",
-                    fontSize: 14,
-                    marginTop: 6,
-                    lineHeight: 20,
-                  }}
-                >
-                  Nothing matches "{trimmedSearch}". Try a different name or
-                  address.
+                <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.xs }}>
+                  Try a different search or clear the filter.
                 </Text>
                 <Pressable
                   onPress={() => setSearchQuery("")}
-                  style={{ marginTop: 12, alignSelf: "flex-start" }}
+                  style={{ marginTop: RunItSpacing.md, alignSelf: "flex-start" }}
                 >
-                  <Text style={{ color: "#F97316", fontSize: 14, fontWeight: "600" }}>
-                    Clear search
-                  </Text>
+                  <Text style={RunItTypography.link}>Clear search</Text>
                 </Pressable>
               </View>
             ) : null}
             {!loading && courts.length > 0 && trimmedSearch.length === 0 ? (
-              <Text style={{ color: "#6B7280", fontSize: 13, marginTop: 8 }}>
+              <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
                 {courts.length} court{courts.length === 1 ? "" : "s"} nearby
               </Text>
             ) : null}

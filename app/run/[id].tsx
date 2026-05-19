@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import { RunItBadge } from "@/components/run-it-badge";
 import { RunAttendees } from "@/components/run-attendees";
 import {
   AuthRequiredError,
@@ -26,6 +27,15 @@ import {
   isRunVisible,
 } from "@/utils/run-visibility";
 import { ScreenBackButton } from "@/components/screen-back-button";
+import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItCardActive,
+  runItPrimaryButton,
+  runItSecondaryButton,
+} from "@/constants/runItTheme";
 import { shareRun } from "@/utils/run-share";
 
 export default function RunDetailScreen() {
@@ -122,15 +132,13 @@ export default function RunDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           justifyContent: "center",
           alignItems: "center",
           padding: 24,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
-          Run not found
-        </Text>
+        <Text style={RunItTypography.titleSm}>Run not found</Text>
       </View>
     );
   }
@@ -140,12 +148,12 @@ export default function RunDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <ActivityIndicator color="#F97316" size="large" />
+        <ActivityIndicator color={RunItColors.accent} size="large" />
       </View>
     );
   }
@@ -155,19 +163,15 @@ export default function RunDetailScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           justifyContent: "center",
           alignItems: "center",
           padding: 24,
         }}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
-          Run not found
-        </Text>
-        <Pressable onPress={() => router.back()} style={{ marginTop: 16 }}>
-          <Text style={{ color: "#F97316", fontSize: 16, fontWeight: "600" }}>
-            Go back
-          </Text>
+        <Text style={RunItTypography.titleSm}>Run not found</Text>
+        <Pressable onPress={() => router.back()} style={{ marginTop: RunItSpacing.lg }}>
+          <Text style={RunItTypography.link}>Go back</Text>
         </Pressable>
       </View>
     );
@@ -176,120 +180,99 @@ export default function RunDetailScreen() {
   const runPhase = getRunStatusPhase(run.startsAt);
   const runEnded = !isRunVisible(run.startsAt);
   const statusLabel = getRunStatusLabel(run.startsAt);
+  const statusAccent = runPhase === "live" || runPhase === "likely-active";
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
+    <View style={{ flex: 1, backgroundColor: RunItColors.background }}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 16,
-          paddingBottom: Math.max(insets.bottom, 20) + 24,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingTop: insets.top + RunItSpacing.lg,
+          paddingBottom: Math.max(insets.bottom, 20) + RunItSpacing.xxl,
         }}
       >
         <ScreenBackButton />
 
-        <Text
-          style={{
-            color: "#FFFFFF",
-            fontSize: 26,
-            fontWeight: "700",
-            marginTop: 4,
-          }}
-        >
-          Run
+        <Text style={{ fontSize: 40, marginTop: RunItSpacing.xs }}>🏀</Text>
+        <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.sm }}>
+          Run Details
         </Text>
 
         <View
-          style={{
-            marginTop: 20,
-            padding: 16,
-            backgroundColor: "#171717",
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: "#27272A",
-          }}
+          style={
+            statusAccent
+              ? { ...runItCardActive(), marginTop: RunItSpacing.xxl }
+              : { ...runItCard(), marginTop: RunItSpacing.xxl }
+          }
         >
-          <Text style={{ color: "#9CA3AF", fontSize: 13 }}>Court</Text>
+          <Text style={RunItTypography.label}>Court</Text>
           <Text
             style={{
-              color: "#FFFFFF",
-              fontSize: 18,
-              fontWeight: "700",
+              color: RunItColors.text,
+              fontSize: 20,
+              fontWeight: "800",
               marginTop: 4,
             }}
           >
             {run.court?.name ?? "Unknown court"}
           </Text>
 
-          <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 14 }}>
-            Time
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: RunItSpacing.sm,
+              marginTop: RunItSpacing.md,
+            }}
+          >
+            <RunItBadge
+              label={statusLabel}
+              variant={
+                runPhase === "live"
+                  ? "live"
+                  : runPhase === "likely-active"
+                    ? "active"
+                    : "muted"
+              }
+            />
+            <RunItBadge
+              label={`${run.players} ${run.players === 1 ? "player" : "players"}`}
+              variant="type"
+            />
+          </View>
+
+          <Text style={{ ...RunItTypography.label, marginTop: RunItSpacing.lg }}>
+            Run time
           </Text>
           <Text
             style={{
-              color: "#F97316",
-              fontSize: 16,
-              fontWeight: "600",
+              color: RunItColors.accent,
+              fontSize: 18,
+              fontWeight: "800",
               marginTop: 4,
             }}
           >
             {run.time}
           </Text>
-          <Text
-            style={{
-              color:
-                runPhase === "live" || runPhase === "likely-active"
-                  ? "#F97316"
-                  : "#9CA3AF",
-              fontSize: 14,
-              marginTop: 6,
-              fontWeight:
-                runPhase === "live" || runPhase === "likely-active"
-                  ? "600"
-                  : "400",
-            }}
-          >
-            {statusLabel}
-          </Text>
-
-          <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 14 }}>
-            Players RSVPed
-          </Text>
-          <Text
-            style={{
-              color: "#F3F4F6",
-              fontSize: 16,
-              fontWeight: "600",
-              marginTop: 4,
-            }}
-          >
-            {run.players}
-          </Text>
         </View>
 
-        <View
-          style={{
-            marginTop: 16,
-            padding: 16,
-            backgroundColor: "#171717",
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: "#27272A",
-          }}
-        >
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.lg }}>
+          <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>
             Who&apos;s Going
+          </Text>
+          <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
+            Pull up with the squad — RSVP so others know.
           </Text>
           <RunAttendees attendees={run.attendees} />
         </View>
 
-        <View style={{ marginTop: 16, gap: 10 }}>
+        <View style={{ marginTop: RunItSpacing.xl, gap: RunItSpacing.md }}>
           {runEnded ? (
             <Text
               style={{
-                color: "#9CA3AF",
-                fontSize: 15,
+                ...RunItTypography.body,
                 textAlign: "center",
-                marginBottom: 4,
+                marginBottom: RunItSpacing.xs,
               }}
             >
               This run has ended.
@@ -299,36 +282,21 @@ export default function RunDetailScreen() {
           <Pressable
             onPress={handleRsvp}
             disabled={rsvpBusy || runEnded}
-            style={({ pressed }) => ({
-              backgroundColor:
-                rsvpBusy || runEnded
-                  ? "#3F3F46"
-                  : pressed
-                    ? "#EA580C"
-                    : "#F97316",
-              paddingVertical: 14,
-              borderRadius: 12,
-              alignItems: "center",
-            })}
+            style={({ pressed }) =>
+              runItPrimaryButton(pressed, rsvpBusy || runEnded)
+            }
           >
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-              {rsvpBusy ? "RSVP'ing…" : "RSVP"}
+            <Text style={RunItTypography.button}>
+              {rsvpBusy ? "RSVP'ing…" : "RSVP to This Run"}
             </Text>
           </Pressable>
 
           <Pressable
             onPress={() => void handleShare()}
-            style={({ pressed }) => ({
-              backgroundColor: pressed ? "#262626" : "#171717",
-              paddingVertical: 14,
-              borderRadius: 12,
-              alignItems: "center",
-              borderWidth: 1,
-              borderColor: "#3F3F46",
-            })}
+            style={({ pressed }) => runItSecondaryButton(pressed)}
           >
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>
-              Share
+            <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.text }}>
+              Share Run
             </Text>
           </Pressable>
 
@@ -340,16 +308,9 @@ export default function RunDetailScreen() {
                   params: { id: run.courtId },
                 })
               }
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? "#262626" : "#171717",
-                paddingVertical: 14,
-                borderRadius: 12,
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: "#3F3F46",
-              })}
+              style={({ pressed }) => runItSecondaryButton(pressed)}
             >
-              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>
+              <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
                 View Court
               </Text>
             </Pressable>

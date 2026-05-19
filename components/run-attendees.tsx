@@ -1,20 +1,28 @@
 import { Text, View } from "react-native";
+import {
+  RunItColors,
+  RunItRadius,
+  RunItSpacing,
+  RunItTypography,
+} from "@/constants/runItTheme";
 import type { RunAttendee } from "@/services/live-runs";
 import { getAttendeeDisplayName } from "@/services/live-runs";
 
 type RunAttendeesProps = {
   attendees: RunAttendee[];
   compact?: boolean;
+  label?: string;
 };
 
-export function RunAttendees({ attendees, compact }: RunAttendeesProps) {
+export function RunAttendees({ attendees, compact, label }: RunAttendeesProps) {
   if (attendees.length === 0) {
     return (
       <Text
         style={{
-          color: "#9CA3AF",
+          color: RunItColors.textMuted,
           fontSize: compact ? 13 : 14,
-          marginTop: compact ? 6 : 0,
+          marginTop: compact ? RunItSpacing.sm : 0,
+          fontStyle: "italic",
         }}
       >
         No RSVPs yet
@@ -22,43 +30,54 @@ export function RunAttendees({ attendees, compact }: RunAttendeesProps) {
     );
   }
 
-  const label = attendees.map((a) => getAttendeeDisplayName(a.username)).join(", ");
+  const names = attendees.map((a) => getAttendeeDisplayName(a.username)).join(", ");
 
   if (compact) {
     return (
-      <Text
-        style={{
-          color: "#D1D5DB",
-          fontSize: 13,
-          marginTop: 6,
-          lineHeight: 18,
-        }}
-        numberOfLines={2}
-      >
-        {label}
-      </Text>
+      <View style={{ marginTop: RunItSpacing.sm }}>
+        {label ? (
+          <Text style={{ ...RunItTypography.label, marginBottom: 4 }}>{label}</Text>
+        ) : null}
+        <Text
+          style={{
+            color: RunItColors.textSecondary,
+            fontSize: 13,
+            lineHeight: 18,
+          }}
+          numberOfLines={2}
+        >
+          {names}
+        </Text>
+      </View>
     );
   }
 
   return (
-    <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-      {attendees.map((attendee) => (
-        <View
-          key={attendee.userId}
-          style={{
-            backgroundColor: "#262626",
-            borderRadius: 999,
-            paddingVertical: 6,
-            paddingHorizontal: 10,
-            borderWidth: 1,
-            borderColor: "#3F3F46",
-          }}
-        >
-          <Text style={{ color: "#F3F4F6", fontSize: 13, fontWeight: "600" }}>
-            {getAttendeeDisplayName(attendee.username)}
-          </Text>
-        </View>
-      ))}
+    <View style={{ marginTop: label ? RunItSpacing.sm : RunItSpacing.md }}>
+      {label ? (
+        <Text style={{ ...RunItTypography.label, marginBottom: RunItSpacing.sm }}>
+          {label}
+        </Text>
+      ) : null}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: RunItSpacing.sm }}>
+        {attendees.map((attendee) => (
+          <View
+            key={attendee.userId}
+            style={{
+              backgroundColor: RunItColors.chip,
+              borderRadius: RunItRadius.pill,
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderWidth: 1,
+              borderColor: RunItColors.borderAccent,
+            }}
+          >
+            <Text style={{ color: RunItColors.text, fontSize: 13, fontWeight: "700" }}>
+              {getAttendeeDisplayName(attendee.username)}
+            </Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }

@@ -9,6 +9,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItInput,
+  runItPrimaryButton,
+  runItScreenPadding,
+} from "@/constants/runItTheme";
 import { ensureProfile } from "@/services/auth";
 
 export default function SetupUsernameScreen() {
@@ -41,70 +50,56 @@ export default function SetupUsernameScreen() {
   };
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0B0B0B",
-        paddingTop: insets.top + 16,
-        paddingHorizontal: 20,
-        paddingBottom: Math.max(insets.bottom, 16),
-      }}
-    >
-      <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
-        Choose a username
-      </Text>
-      <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 8 }}>
-        This is how other players will see you on runs.
+    <View style={runItScreenPadding(insets)}>
+      <Text style={{ fontSize: 40, marginBottom: RunItSpacing.sm }}>🏀</Text>
+      <Text style={RunItTypography.title}>Pick your handle</Text>
+      <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
+        Other players will see this when you RSVP to runs.
       </Text>
 
-      <TextInput
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder="hooper23"
-        placeholderTextColor="#6B7280"
-        style={{
-          marginTop: 20,
-          backgroundColor: "#171717",
-          borderWidth: 1,
-          borderColor: "#27272A",
-          borderRadius: 10,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          color: "#FFFFFF",
-          fontSize: 16,
-        }}
-      />
+      <View style={{ ...runItCard(), marginTop: RunItSpacing.xxl }}>
+        <Text style={RunItTypography.label}>Username</Text>
+        <TextInput
+          value={username}
+          onChangeText={setUsername}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="hooper23"
+          placeholderTextColor={RunItColors.textDim}
+          style={runItInput()}
+        />
+        <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
+          Letters and numbers — keep it court-friendly.
+        </Text>
+      </View>
 
       {errorMessage ? (
-        <Text style={{ color: "#EF4444", fontSize: 14, marginTop: 12 }}>
-          {errorMessage}
-        </Text>
+        <View
+          style={{
+            marginTop: RunItSpacing.lg,
+            padding: RunItSpacing.md,
+            borderRadius: 10,
+            backgroundColor: RunItColors.errorSoft,
+            borderWidth: 1,
+            borderColor: "rgba(239, 68, 68, 0.35)",
+          }}
+        >
+          <Text style={{ color: RunItColors.error, fontSize: 14 }}>{errorMessage}</Text>
+        </View>
       ) : null}
 
       <Pressable
-        onPress={handleSave}
+        onPress={() => void handleSave()}
         disabled={busy || !username.trim()}
         style={({ pressed }) => ({
-          marginTop: 24,
-          backgroundColor:
-            busy || !username.trim()
-              ? "#3F3F46"
-              : pressed
-                ? "#EA580C"
-                : "#F97316",
-          paddingVertical: 14,
-          borderRadius: 12,
-          alignItems: "center",
+          ...runItPrimaryButton(pressed, busy || !username.trim()),
+          marginTop: RunItSpacing.xxl,
         })}
       >
         {busy ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={RunItColors.text} />
         ) : (
-          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-            Save Username
-          </Text>
+          <Text style={RunItTypography.button}>Save Username</Text>
         )}
       </Pressable>
     </View>

@@ -4,6 +4,14 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackButton } from "@/components/screen-back-button";
 import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItPrimaryButton,
+  runItSecondaryButton,
+  runItScreenPadding,
+} from "@/constants/runItTheme";
+import {
   getGrantedGpsCoords,
   LocationPermissionError,
   LocationUnavailableError,
@@ -72,73 +80,77 @@ export default function LocationPermissionScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: "#0B0B0B",
+          backgroundColor: RunItColors.background,
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <ActivityIndicator color="#F97316" size="large" />
+        <ActivityIndicator color={RunItColors.accent} size="large" />
       </View>
     );
   }
 
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#0B0B0B",
-        paddingTop: insets.top + 8,
-        paddingHorizontal: 24,
-        paddingBottom: Math.max(insets.bottom, 24),
-      }}
-    >
+    <View style={runItScreenPadding(insets)}>
       <ScreenBackButton />
       <View style={{ flex: 1, justifyContent: "center" }}>
-      <Text style={{ color: "white", fontSize: 30, fontWeight: "bold" }}>
-        Find runs near you
-      </Text>
+        <Text style={{ fontSize: 40, marginBottom: RunItSpacing.md }}>📍</Text>
+        <Text style={RunItTypography.title}>Find courts near you</Text>
 
-      <Text
-        style={{
-          color: "#9CA3AF",
-          fontSize: 16,
-          marginTop: 12,
-          lineHeight: 22,
-        }}
-      >
-        We use your location to show nearby basketball courts and active runs.
-      </Text>
-
-      {error ? (
-        <Text style={{ color: "#EF4444", marginTop: 16 }}>{error}</Text>
-      ) : null}
-
-      <Pressable
-        onPress={handleAllowLocation}
-        style={{
-          marginTop: 28,
-          backgroundColor: "#F97316",
-          paddingVertical: 14,
-          borderRadius: 10,
-          alignItems: "center",
-        }}
-      >
-        <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
-          Allow Location
+        <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.md }}>
+          We use your location to show nearby basketball courts and who&apos;s
+          playing today.
         </Text>
-      </Pressable>
 
-      <Pressable
-        onPress={() => router.push("/manual-location")}
-        style={{
-          marginTop: 18,
-          alignItems: "center",
-        }}
-      >
-        <Text style={{ color: "#9CA3AF", fontSize: 15 }}>
-          Enter City Manually
+        <Text
+          style={{
+            ...RunItTypography.body,
+            marginTop: RunItSpacing.lg,
+            color: RunItColors.textDim,
+          }}
+        >
+          We only use your location to find courts near you. Nothing is shared
+          publicly.
         </Text>
-      </Pressable>
+
+        {error ? (
+          <View
+            style={{
+              marginTop: RunItSpacing.lg,
+              padding: RunItSpacing.md,
+              borderRadius: 10,
+              backgroundColor: RunItColors.errorSoft,
+              borderWidth: 1,
+              borderColor: "rgba(239, 68, 68, 0.35)",
+            }}
+          >
+            <Text style={{ color: RunItColors.error, fontSize: 14, lineHeight: 20 }}>
+              {error}
+            </Text>
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={() => void handleAllowLocation()}
+          style={({ pressed }) => ({
+            ...runItPrimaryButton(pressed),
+            marginTop: RunItSpacing.xxxl,
+          })}
+        >
+          <Text style={RunItTypography.button}>Use My Location</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/manual-location")}
+          style={({ pressed }) => ({
+            ...runItSecondaryButton(pressed),
+            marginTop: RunItSpacing.md,
+          })}
+        >
+          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
+            Enter City Manually
+          </Text>
+        </Pressable>
       </View>
     </View>
   );

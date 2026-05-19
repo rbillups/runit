@@ -12,6 +12,14 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ScreenBackButton } from "@/components/screen-back-button";
 import {
+  RunItColors,
+  RunItSpacing,
+  RunItTypography,
+  runItCard,
+  runItInput,
+  runItPrimaryButton,
+} from "@/constants/runItTheme";
+import {
   GeocodeLocationError,
   geocodeManualLocation,
 } from "@/services/location";
@@ -56,89 +64,81 @@ export default function ManualLocationScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: "#0B0B0B" }}
+      style={{ flex: 1, backgroundColor: RunItColors.background }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top + 16,
-          paddingHorizontal: 20,
-          paddingBottom: Math.max(insets.bottom, 24),
+          paddingTop: insets.top + RunItSpacing.lg,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingBottom: Math.max(insets.bottom, RunItSpacing.lg) + RunItSpacing.sm,
         }}
       >
         <ScreenBackButton />
 
-        <Text
-          style={{
-            color: "#FFFFFF",
-            fontSize: 28,
-            fontWeight: "700",
-            marginTop: 16,
-          }}
-        >
+        <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.lg }}>
           Enter your city
         </Text>
-        <Text style={{ color: "#9CA3AF", fontSize: 15, marginTop: 8, lineHeight: 22 }}>
-          We'll use this to find courts near you.
+        <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
+          We&apos;ll find basketball courts and runs near you.
         </Text>
 
-        <Text style={{ color: "#9CA3AF", fontSize: 13, marginTop: 24 }}>
-          City, state, or ZIP
-        </Text>
-        <TextInput
-          value={query}
-          onChangeText={(text) => {
-            setQuery(text);
-            if (errorMessage) {
-              setErrorMessage(null);
-            }
-          }}
-          autoCapitalize="words"
-          autoCorrect={false}
-          placeholder="Atlanta, GA or 90210"
-          placeholderTextColor="#6B7280"
-          editable={!loading}
-          style={{
-            marginTop: 8,
-            backgroundColor: "#171717",
-            borderWidth: 1,
-            borderColor: "#27272A",
-            borderRadius: 10,
-            paddingHorizontal: 14,
-            paddingVertical: 12,
-            color: "#FFFFFF",
-            fontSize: 16,
-          }}
-        />
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.xxl }}>
+          <Text style={RunItTypography.label}>City, state, or ZIP</Text>
+          <TextInput
+            value={query}
+            onChangeText={(text) => {
+              setQuery(text);
+              if (errorMessage) {
+                setErrorMessage(null);
+              }
+            }}
+            autoCapitalize="words"
+            autoCorrect={false}
+            placeholder="Atlanta, GA or 90210"
+            placeholderTextColor={RunItColors.textDim}
+            editable={!loading}
+            style={runItInput({
+              borderColor: errorMessage
+                ? "rgba(239, 68, 68, 0.5)"
+                : RunItColors.borderSubtle,
+            })}
+          />
+          <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
+            Try: Atlanta, GA or 90210
+          </Text>
+        </View>
 
         {errorMessage ? (
-          <Text style={{ color: "#EF4444", fontSize: 14, marginTop: 12 }}>
-            {errorMessage}
-          </Text>
+          <View
+            style={{
+              marginTop: RunItSpacing.lg,
+              padding: RunItSpacing.md,
+              borderRadius: 10,
+              backgroundColor: RunItColors.errorSoft,
+              borderWidth: 1,
+              borderColor: "rgba(239, 68, 68, 0.35)",
+            }}
+          >
+            <Text style={{ color: RunItColors.error, fontSize: 14, lineHeight: 20 }}>
+              {errorMessage}
+            </Text>
+          </View>
         ) : null}
 
         <Pressable
           onPress={() => void handleFindCourts()}
           disabled={loading}
           style={({ pressed }) => ({
-            marginTop: 24,
-            backgroundColor: loading
-              ? "#3F3F46"
-              : pressed
-                ? "#EA580C"
-                : "#F97316",
-            paddingVertical: 14,
-            borderRadius: 12,
-            alignItems: "center",
+            ...runItPrimaryButton(pressed, loading),
+            marginTop: RunItSpacing.xxl,
           })}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={RunItColors.text} />
           ) : (
-            <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-              Find Courts
-            </Text>
+            <Text style={RunItTypography.button}>Find Courts</Text>
           )}
         </Pressable>
       </View>
