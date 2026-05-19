@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -20,6 +21,11 @@ import {
   signOut,
   signUp,
 } from "@/services/auth";
+import {
+  LocationPermissionError,
+  LocationUnavailableError,
+  requestGpsCoords,
+} from "@/services/location";
 
 type AuthMode = "signin" | "signup";
 type AuthScreenState = "form" | "confirm-email";
@@ -38,6 +44,7 @@ export default function AuthScreen() {
   const [password, setPassword] = useState("");
   const [pendingConfirmEmail, setPendingConfirmEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const [locationBusy, setLocationBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
@@ -125,6 +132,38 @@ export default function AuthScreen() {
     }
   };
 
+  const handleUpdateLocation = async () => {
+    setLocationBusy(true);
+    try {
+      const coords = await requestGpsCoords();
+      router.push({
+        pathname: "/nearby-courts",
+        params: {
+          latitude: String(coords.latitude),
+          longitude: String(coords.longitude),
+        },
+      });
+    } catch (e) {
+      if (e instanceof LocationPermissionError) {
+        Alert.alert("Location access needed", e.message, [
+          { text: "Enter city manually", onPress: () => router.push("/manual-location") },
+          { text: "Cancel", style: "cancel" },
+        ]);
+        return;
+      }
+      const message =
+        e instanceof LocationUnavailableError
+          ? e.message
+          : "Could not update your location. Try again or enter a city manually.";
+      Alert.alert("Location unavailable", message, [
+        { text: "Enter city manually", onPress: () => router.push("/manual-location") },
+        { text: "OK" },
+      ]);
+    } finally {
+      setLocationBusy(false);
+    }
+  };
+
   if (user) {
     return (
       <View
@@ -176,6 +215,55 @@ export default function AuthScreen() {
             {profile?.username ?? "Not set yet"}
           </Text>
         </View>
+
+        <Text
+          style={{
+            color: "#FFFFFF",
+            fontSize: 16,
+            fontWeight: "700",
+            marginTop: 24,
+          }}
+        >
+          Location
+        </Text>
+        <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 6, lineHeight: 20 }}>
+          Refresh nearby courts using your current location, or enter a city manually.
+        </Text>
+
+        <Pressable
+          onPress={() => void handleUpdateLocation()}
+          disabled={locationBusy || busy}
+          style={({ pressed }) => ({
+            marginTop: 14,
+            backgroundColor:
+              locationBusy || busy
+                ? "#3F3F46"
+                : pressed
+                  ? "#262626"
+                  : "#171717",
+            paddingVertical: 14,
+            borderRadius: 12,
+            alignItems: "center",
+            borderWidth: 1,
+            borderColor: "#3F3F46",
+          })}
+        >
+          {locationBusy ? (
+            <ActivityIndicator color="#F97316" />
+          ) : (
+            <Text style={{ color: "#F97316", fontSize: 15, fontWeight: "600" }}>
+              Update with current location
+            </Text>
+          )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/manual-location")}
+          disabled={locationBusy || busy}
+          style={{ marginTop: 10, alignItems: "center" }}
+        >
+          <Text style={{ color: "#9CA3AF", fontSize: 14 }}>Enter city manually</Text>
+        </Pressable>
 
         <Pressable
           onPress={() => void handleSignOut()}

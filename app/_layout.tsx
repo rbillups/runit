@@ -16,8 +16,18 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            headerBackTitle: '',
+            headerBackButtonDisplayMode: 'minimal',
+          }}>
+          <Stack.Screen name="(tabs)" options={{ title: 'RunIt' }} />
+          <Stack.Screen name="location-permission" />
+          <Stack.Screen name="nearby-courts" />
+          <Stack.Screen name="manual-location" />
+          <Stack.Screen name="create-run" />
+          <Stack.Screen name="court/[id]" />
           <Stack.Screen
             name="auth"
             options={{ presentation: 'modal', headerShown: false }}
@@ -27,7 +37,10 @@ export default function RootLayout() {
             options={{ presentation: 'modal', headerShown: false }}
           />
           <Stack.Screen name="run/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+          <Stack.Screen
+            name="modal"
+            options={{ presentation: 'modal', headerShown: false }}
+          />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>

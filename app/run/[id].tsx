@@ -10,7 +10,9 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import { RunAttendees } from "@/components/run-attendees";
 import {
+  AuthRequiredError,
   DuplicateRsvpError,
   getRunById,
   rsvpToRun,
@@ -23,12 +25,13 @@ import {
   getRunStatusPhase,
   isRunVisible,
 } from "@/utils/run-visibility";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import { shareRun } from "@/utils/run-share";
 
 export default function RunDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { requireAuth } = useAuth();
+  const { requireAuth, refreshProfile } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const runId =
     typeof id === "string" ? id : Array.isArray(id) ? id[0] : undefined;
@@ -84,6 +87,13 @@ export default function RunDetailScreen() {
     } catch (e) {
       if (e instanceof DuplicateRsvpError) {
         Alert.alert("Already RSVP'd", "You already RSVP'd to this run.");
+        return;
+      }
+      if (e instanceof AuthRequiredError) {
+        await refreshProfile();
+        requireAuth(() => {
+          void performRsvp();
+        });
         return;
       }
       const message =
@@ -176,16 +186,14 @@ export default function RunDetailScreen() {
           paddingBottom: Math.max(insets.bottom, 20) + 24,
         }}
       >
-        <Pressable onPress={() => router.back()}>
-          <Text style={{ color: "#9CA3AF", fontSize: 15 }}>← Back</Text>
-        </Pressable>
+        <ScreenBackButton />
 
         <Text
           style={{
             color: "#FFFFFF",
             fontSize: 26,
             fontWeight: "700",
-            marginTop: 12,
+            marginTop: 4,
           }}
         >
           Run
@@ -256,6 +264,22 @@ export default function RunDetailScreen() {
           >
             {run.players}
           </Text>
+        </View>
+
+        <View
+          style={{
+            marginTop: 16,
+            padding: 16,
+            backgroundColor: "#171717",
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: "#27272A",
+          }}
+        >
+          <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+            Who&apos;s Going
+          </Text>
+          <RunAttendees attendees={run.attendees} />
         </View>
 
         <View style={{ marginTop: 16, gap: 10 }}>

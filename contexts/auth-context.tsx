@@ -10,8 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import {
-  getAuthSession,
-  getCurrentProfile,
+  validateAuthSession,
   type Profile,
 } from "@/services/auth";
 import { supabase } from "@/services/supabase";
@@ -36,35 +35,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pendingActionRef = useRef<(() => void | Promise<void>) | null>(null);
 
   const refreshProfile = useCallback(async () => {
-    if (!user) {
-      setProfile(null);
-      return;
-    }
     try {
-      const next = await getCurrentProfile();
-      setProfile(next);
+      const { user: nextUser, profile: nextProfile } = await validateAuthSession();
+      setUser(nextUser);
+      setProfile(nextProfile);
     } catch (e) {
       console.warn("refreshProfile failed:", e);
     }
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
+    const applyAuthState = async () => {
+      const { user: nextUser, profile: nextProfile } = await validateAuthSession();
+      if (!mounted) {
+        return;
+      }
+      setUser(nextUser);
+      setProfile(nextProfile);
+    };
+
     void (async () => {
       try {
-        const session = await getAuthSession();
-        const currentUser = session?.user ?? null;
-        if (!mounted) {
-          return;
-        }
-        setUser(currentUser);
-        if (currentUser) {
-          const currentProfile = await getCurrentProfile();
-          if (mounted) {
-            setProfile(currentProfile);
-          }
-        }
+        await applyAuthState();
       } finally {
         if (mounted) {
           setLoading(false);
@@ -72,23 +66,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    const { data: subscription } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        const nextUser = session?.user ?? null;
-        setUser(nextUser);
-        if (!nextUser) {
-          setProfile(null);
-          return;
-        }
-        void getCurrentProfile()
-          .then((nextProfile) => {
-            setProfile(nextProfile);
-          })
-          .catch((e) => {
-            console.warn("onAuthStateChange profile load failed:", e);
-          });
-      }
-    );
+    const { data: subscription } = supabase.auth.onAuthStateChange(() => {
+      void applyAuthState();
+    });
 
     return () => {
       mounted = false;

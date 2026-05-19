@@ -1,10 +1,33 @@
 import { useRouter } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { getGrantedGpsCoords } from "@/services/location";
 
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [starting, setStarting] = useState(false);
+
+  const handleGetStarted = async () => {
+    setStarting(true);
+    try {
+      const coords = await getGrantedGpsCoords();
+      if (coords) {
+        router.push({
+          pathname: "/nearby-courts",
+          params: {
+            latitude: String(coords.latitude),
+            longitude: String(coords.longitude),
+          },
+        });
+        return;
+      }
+      router.push("/location-permission");
+    } finally {
+      setStarting(false);
+    }
+  };
 
   return (
     <View
@@ -58,18 +81,25 @@ export default function HomeScreen() {
       </Text>
 
       <Pressable
-        onPress={() => router.push("/location-permission")}
+        onPress={() => void handleGetStarted()}
+        disabled={starting}
         style={{
           marginTop: 28,
-          backgroundColor: "#F97316",
+          backgroundColor: starting ? "#3F3F46" : "#F97316",
           paddingVertical: 14,
           paddingHorizontal: 28,
           borderRadius: 10,
+          minWidth: 160,
+          alignItems: "center",
         }}
       >
-        <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
-          Get Started
-        </Text>
+        {starting ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={{ color: "white", fontSize: 16, fontWeight: "600" }}>
+            Get Started
+          </Text>
+        )}
       </Pressable>
       </View>
     </View>

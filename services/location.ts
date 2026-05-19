@@ -1,4 +1,68 @@
+import * as Location from "expo-location";
 import { supabase } from "@/services/supabase";
+
+export type GpsCoords = {
+  latitude: number;
+  longitude: number;
+};
+
+export class LocationPermissionError extends Error {
+  override name = "LocationPermissionError";
+}
+
+export class LocationUnavailableError extends Error {
+  override name = "LocationUnavailableError";
+}
+
+/** Current position when foreground location is already granted. */
+export async function getGrantedGpsCoords(): Promise<GpsCoords | null> {
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status !== "granted") {
+    return null;
+  }
+
+  try {
+    const position = await Location.getCurrentPositionAsync({});
+    const { latitude, longitude } = position.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return null;
+    }
+    return { latitude, longitude };
+  } catch {
+    return null;
+  }
+}
+
+/** Prompts for permission if needed, then returns the current position. */
+export async function requestGpsCoords(): Promise<GpsCoords> {
+  const existing = await Location.getForegroundPermissionsAsync();
+  let status = existing.status;
+
+  if (status !== "granted") {
+    const requested = await Location.requestForegroundPermissionsAsync();
+    status = requested.status;
+  }
+
+  if (status !== "granted") {
+    throw new LocationPermissionError(
+      "Location permission is required to find nearby courts."
+    );
+  }
+
+  try {
+    const position = await Location.getCurrentPositionAsync({});
+    const { latitude, longitude } = position.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw new LocationUnavailableError("Could not read your current location.");
+    }
+    return { latitude, longitude };
+  } catch (e) {
+    if (e instanceof LocationPermissionError || e instanceof LocationUnavailableError) {
+      throw e;
+    }
+    throw new LocationUnavailableError("Could not read your current location.");
+  }
+}
 
 export type ManualLocationResult = {
   latitude: number;

@@ -28,14 +28,25 @@ export class DuplicateRsvpError extends Error {
   override name = "DuplicateRsvpError";
 }
 
+export type RunAttendee = {
+  userId: string;
+  username: string | null;
+};
+
 export type RunDetail = {
   id: string;
   courtId: string;
   startsAt: string;
   time: string;
   players: number;
+  attendees: RunAttendee[];
   court: LiveCourt | null;
 };
+
+export function getAttendeeDisplayName(username: string | null): string {
+  const trimmed = username?.trim();
+  return trimmed || "Hooper";
+}
 
 export type LiveCourt = {
   id: string;
@@ -54,6 +65,7 @@ export type LiveRun = {
   startsAt: string;
   time: string;
   players: number;
+  attendees: RunAttendee[];
 };
 
 type CourtRow = {
@@ -220,27 +232,74 @@ type RunRow = {
   starts_at: string;
 };
 
-async function countRsvpsByRunId(runIds: string[]): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
+type RsvpRow = {
+  run_id: string;
+  user_id: string;
+};
+
+type ProfileRow = {
+  id: string;
+  username: string | null;
+};
+
+async function fetchAttendeesByRunIds(
+  runIds: string[]
+): Promise<Map<string, RunAttendee[]>> {
+  const byRun = new Map<string, RunAttendee[]>();
   if (runIds.length === 0) {
-    return counts;
+    return byRun;
   }
 
-  const { data, error } = await supabase
+  const { data: rsvpData, error: rsvpError } = await supabase
     .from("rsvps")
-    .select("run_id")
+    .select("run_id,user_id")
     .in("run_id", runIds);
 
-  if (error) {
-    console.error("countRsvpsByRunId", error.message);
-    throw error;
+  if (rsvpError) {
+    console.error("fetchAttendeesByRunIds rsvps", rsvpError.message);
+    throw rsvpError;
   }
 
-  for (const row of data ?? []) {
-    const id = (row as { run_id: string }).run_id;
-    counts.set(id, (counts.get(id) ?? 0) + 1);
+  const rsvps = (rsvpData as RsvpRow[]) ?? [];
+  const userIds = [...new Set(rsvps.map((r) => r.user_id))];
+
+  const profileById = new Map<string, string | null>();
+  if (userIds.length > 0) {
+    const { data: profileData, error: profileError } = await supabase
+      .from("profiles")
+      .select("id,username")
+      .in("id", userIds);
+
+    if (profileError) {
+      console.error("fetchAttendeesByRunIds profiles", profileError.message);
+      throw profileError;
+    }
+
+    for (const profile of (profileData as ProfileRow[]) ?? []) {
+      profileById.set(profile.id, profile.username);
+    }
   }
-  return counts;
+
+  for (const rsvp of rsvps) {
+    const list = byRun.get(rsvp.run_id) ?? [];
+    list.push({
+      userId: rsvp.user_id,
+      username: profileById.get(rsvp.user_id) ?? null,
+    });
+    byRun.set(rsvp.run_id, list);
+  }
+
+  return byRun;
+}
+
+function mapRunRow(row: RunRow, attendees: RunAttendee[]): LiveRun {
+  return {
+    id: row.id,
+    startsAt: row.starts_at,
+    time: formatRunTimeLabel(row.starts_at),
+    players: attendees.length,
+    attendees,
+  };
 }
 
 export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
@@ -263,14 +322,11 @@ export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
   const rows = ((data as RunRow[] | null) ?? []).filter((row) =>
     isRunVisible(row.starts_at)
   );
-  const rsvpCounts = await countRsvpsByRunId(rows.map((r) => r.id));
+  const attendeesByRun = await fetchAttendeesByRunIds(rows.map((r) => r.id));
 
-  return rows.map((row) => ({
-    id: row.id,
-    startsAt: row.starts_at,
-    time: formatRunTimeLabel(row.starts_at),
-    players: rsvpCounts.get(row.id) ?? 0,
-  }));
+  return rows.map((row) =>
+    mapRunRow(row, attendeesByRun.get(row.id) ?? [])
+  );
 }
 
 export async function createRun(
@@ -342,7 +398,8 @@ export async function getRunById(runId: string): Promise<RunDetail | null> {
     starts_at: string;
   };
 
-  const rsvpCounts = await countRsvpsByRunId([row.id]);
+  const attendeesByRun = await fetchAttendeesByRunIds([row.id]);
+  const attendees = attendeesByRun.get(row.id) ?? [];
 
   const { data: courtRow, error: courtError } = await supabase
     .from("courts")
@@ -364,7 +421,8 @@ export async function getRunById(runId: string): Promise<RunDetail | null> {
     courtId: row.court_id,
     startsAt: row.starts_at,
     time: formatRunTimeLabel(row.starts_at),
-    players: rsvpCounts.get(row.id) ?? 0,
+    players: attendees.length,
+    attendees,
     court,
   };
 }

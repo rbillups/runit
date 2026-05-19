@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import { AuthRequiredError, createRun } from "@/services/live-runs";
 
 function getMinimumDate(): Date {
@@ -42,7 +43,7 @@ function normalizeCourtId(
 
 export default function CreateRunScreen() {
   const router = useRouter();
-  const { requireAuth } = useAuth();
+  const { requireAuth, refreshProfile } = useAuth();
   const insets = useSafeAreaInsets();
   const { courtId, latitude, longitude } = useLocalSearchParams<{
     courtId?: string | string[];
@@ -73,6 +74,7 @@ export default function CreateRunScreen() {
       });
     } catch (e) {
       if (e instanceof AuthRequiredError) {
+        await refreshProfile();
         requireAuth(() => {
           void submitCreateRun();
         });
@@ -102,6 +104,7 @@ export default function CreateRunScreen() {
         paddingBottom: Math.max(insets.bottom, 16),
       }}
     >
+      <ScreenBackButton />
       <Text style={{ color: "#FFFFFF", fontSize: 28, fontWeight: "700" }}>
         Create Run
       </Text>

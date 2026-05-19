@@ -1,11 +1,12 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   ListRenderItem,
   Pressable,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ import {
   type LiveCourt,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import { getCourtRunSummaryLabel } from "@/utils/run-visibility";
 
 type NearbyCourtRow = LiveCourt & {
@@ -33,6 +35,18 @@ function sortByDistance(a: NearbyCourtRow, b: NearbyCourtRow): number {
     ? b.distanceMiles
     : Number.POSITIVE_INFINITY;
   return da - db;
+}
+
+function matchesCourtSearch(court: NearbyCourtRow, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    return true;
+  }
+  const haystack = [court.name, court.address, court.type]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(q);
 }
 
 export default function NearbyCourtsScreen() {
@@ -58,7 +72,19 @@ export default function NearbyCourtsScreen() {
   } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
   const isFirstFocus = useRef(true);
+
+  const trimmedSearch = searchQuery.trim();
+  const filteredCourts = useMemo(() => {
+    if (!trimmedSearch) {
+      return courts;
+    }
+    return courts.filter((court) => matchesCourtSearch(court, trimmedSearch));
+  }, [courts, trimmedSearch]);
+
+  const showSearchEmpty =
+    !loading && courts.length > 0 && trimmedSearch.length > 0 && filteredCourts.length === 0;
 
   const refreshNearbyCourts = useCallback(async () => {
     const parsedLat = Number(latitude);
@@ -229,7 +255,7 @@ export default function NearbyCourtsScreen() {
         Finding courts near you…
       </Text>
     </View>
-  ) : (
+  ) : courts.length === 0 ? (
     <View style={{ paddingVertical: 32, alignItems: "center" }}>
       <Text
         style={{
@@ -241,18 +267,44 @@ export default function NearbyCourtsScreen() {
       >
         No courts found nearby yet
       </Text>
+    </View>
+  ) : (
+    <View style={{ paddingVertical: 32, paddingHorizontal: 8, alignItems: "center" }}>
+      <Text
+        style={{
+          color: "#FFFFFF",
+          fontSize: 17,
+          fontWeight: "600",
+          textAlign: "center",
+        }}
+      >
+        No matching courts
+      </Text>
+      <Text
+        style={{
+          color: "#9CA3AF",
+          fontSize: 15,
+          textAlign: "center",
+          lineHeight: 22,
+          marginTop: 8,
+        }}
+      >
+        Nothing matches "{trimmedSearch}". Try another name or address.
+      </Text>
       <Pressable
-        onPress={() => {}}
+        onPress={() => setSearchQuery("")}
         style={({ pressed }) => ({
-          marginTop: 20,
-          backgroundColor: pressed ? "#EA580C" : "#F97316",
-          paddingVertical: 14,
-          paddingHorizontal: 24,
-          borderRadius: 12,
+          marginTop: 16,
+          paddingVertical: 10,
+          paddingHorizontal: 16,
+          borderRadius: 10,
+          backgroundColor: pressed ? "#262626" : "#171717",
+          borderWidth: 1,
+          borderColor: "#3F3F46",
         })}
       >
-        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
-          Add a Court
+        <Text style={{ color: "#F97316", fontSize: 14, fontWeight: "600" }}>
+          Clear search
         </Text>
       </Pressable>
     </View>
@@ -261,8 +313,10 @@ export default function NearbyCourtsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
       <FlatList
-        data={courts}
+        data={filteredCourts}
         keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         renderItem={renderItem}
         refreshing={refreshing}
         onRefresh={handleRefresh}
@@ -275,6 +329,7 @@ export default function NearbyCourtsScreen() {
         }}
         ListHeaderComponent={
           <View style={{ marginBottom: 20 }}>
+            <ScreenBackButton />
             <Text
               style={{
                 color: "#FFFFFF",
@@ -297,6 +352,66 @@ export default function NearbyCourtsScreen() {
                 <Text style={{ color: "#F97316", fontWeight: "600" }}>
                   {locationLabelStr}
                 </Text>
+              </Text>
+            ) : null}
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search courts by name or address"
+              placeholderTextColor="#6B7280"
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              style={{
+                marginTop: 16,
+                backgroundColor: "#171717",
+                borderWidth: 1,
+                borderColor: showSearchEmpty ? "#EA580C" : "#27272A",
+                borderRadius: 10,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                color: "#FFFFFF",
+                fontSize: 16,
+              }}
+            />
+            {showSearchEmpty ? (
+              <View
+                style={{
+                  marginTop: 12,
+                  padding: 14,
+                  backgroundColor: "#171717",
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: "#27272A",
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}>
+                  No matching courts
+                </Text>
+                <Text
+                  style={{
+                    color: "#9CA3AF",
+                    fontSize: 14,
+                    marginTop: 6,
+                    lineHeight: 20,
+                  }}
+                >
+                  Nothing matches "{trimmedSearch}". Try a different name or
+                  address.
+                </Text>
+                <Pressable
+                  onPress={() => setSearchQuery("")}
+                  style={{ marginTop: 12, alignSelf: "flex-start" }}
+                >
+                  <Text style={{ color: "#F97316", fontSize: 14, fontWeight: "600" }}>
+                    Clear search
+                  </Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {!loading && courts.length > 0 && trimmedSearch.length === 0 ? (
+              <Text style={{ color: "#6B7280", fontSize: 13, marginTop: 8 }}>
+                {courts.length} court{courts.length === 1 ? "" : "s"} nearby
               </Text>
             ) : null}
           </View>

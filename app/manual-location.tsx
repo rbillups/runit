@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import {
   GeocodeLocationError,
   geocodeManualLocation,
@@ -66,9 +67,7 @@ export default function ManualLocationScreen() {
           paddingBottom: Math.max(insets.bottom, 24),
         }}
       >
-        <Pressable onPress={() => router.back()}>
-          <Text style={{ color: "#9CA3AF", fontSize: 15 }}>← Back</Text>
-        </Pressable>
+        <ScreenBackButton />
 
         <Text
           style={{

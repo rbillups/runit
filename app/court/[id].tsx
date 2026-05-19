@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import { RunAttendees } from "@/components/run-attendees";
 import {
+  AuthRequiredError,
   DuplicateRsvpError,
   getCourts,
   getRunsForCourt,
@@ -19,6 +21,7 @@ import {
   getRunStatusPhase,
   partitionVisibleRuns,
 } from "@/utils/run-visibility";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import { shareRun } from "@/utils/run-share";
 
 function Row({
@@ -80,7 +83,7 @@ function OutlineButton({
 
 export default function CourtDetailScreen() {
   const router = useRouter();
-  const { requireAuth } = useAuth();
+  const { requireAuth, refreshProfile } = useAuth();
   const { id, latitude, longitude } = useLocalSearchParams<{
     id: string;
     latitude?: string;
@@ -160,6 +163,13 @@ export default function CourtDetailScreen() {
         Alert.alert("Already RSVP'd", "You already RSVP'd to this run.");
         return;
       }
+      if (e instanceof AuthRequiredError) {
+        await refreshProfile();
+        requireAuth(() => {
+          void performRsvp(runId);
+        });
+        return;
+      }
       const message =
         e instanceof Error ? e.message : "Could not RSVP. Try again.";
       Alert.alert("RSVP failed", message);
@@ -210,6 +220,7 @@ export default function CourtDetailScreen() {
         <Text style={{ color: "#D1D5DB", fontSize: 14, marginTop: 6 }}>
           Players: {run.players}
         </Text>
+        <RunAttendees attendees={run.attendees} compact />
 
         <Pressable
           onPress={() => handleRsvp(run.id)}
@@ -292,11 +303,11 @@ export default function CourtDetailScreen() {
         style={{
           flex: 1,
           backgroundColor: "#0B0B0B",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 24,
+          paddingTop: insets.top + 16,
+          paddingHorizontal: 20,
         }}
       >
+        <ScreenBackButton />
         <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
           Court not found
         </Text>
@@ -326,11 +337,11 @@ export default function CourtDetailScreen() {
         style={{
           flex: 1,
           backgroundColor: "#0B0B0B",
-          justifyContent: "center",
-          alignItems: "center",
-          padding: 24,
+          paddingTop: insets.top + 16,
+          paddingHorizontal: 20,
         }}
       >
+        <ScreenBackButton />
         <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
           Court not found
         </Text>
@@ -347,6 +358,7 @@ export default function CourtDetailScreen() {
           paddingBottom: Math.max(insets.bottom, 20) + 24,
         }}
       >
+        <ScreenBackButton />
         <Text
           style={{
             color: "#FFFFFF",
@@ -354,7 +366,7 @@ export default function CourtDetailScreen() {
             fontWeight: "700",
           }}
         >
-          Court detail
+          {court.name}
         </Text>
 
         <View

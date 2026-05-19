@@ -1,44 +1,99 @@
-import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenBackButton } from "@/components/screen-back-button";
+import {
+  getGrantedGpsCoords,
+  LocationPermissionError,
+  LocationUnavailableError,
+  requestGpsCoords,
+} from "@/services/location";
+
+function goToNearbyCourts(
+  router: ReturnType<typeof useRouter>,
+  latitude: number,
+  longitude: number
+) {
+  router.replace({
+    pathname: "/nearby-courts",
+    params: {
+      latitude: String(latitude),
+      longitude: String(longitude),
+    },
+  });
+}
 
 export default function LocationPermissionScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [error, setError] = useState("");
+  const [checkingExisting, setCheckingExisting] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const coords = await getGrantedGpsCoords();
+      if (cancelled) {
+        return;
+      }
+      if (coords) {
+        goToNearbyCourts(router, coords.latitude, coords.longitude);
+        return;
+      }
+      setCheckingExisting(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const handleAllowLocation = async () => {
     setError("");
 
-    const { status } = await Location.requestForegroundPermissionsAsync();
-
-    if (status !== "granted") {
-      setError("Location permission is required to find nearby courts");
-      return;
+    try {
+      const coords = await requestGpsCoords();
+      goToNearbyCourts(router, coords.latitude, coords.longitude);
+    } catch (e) {
+      if (e instanceof LocationPermissionError) {
+        setError(e.message);
+        return;
+      }
+      if (e instanceof LocationUnavailableError) {
+        setError(e.message);
+        return;
+      }
+      setError("Could not get your location. Try again or enter a city manually.");
     }
-
-    const location = await Location.getCurrentPositionAsync({});
-    console.log("Latitude:", location.coords.latitude);
-    console.log("Longitude:", location.coords.longitude);
-
-    router.push({
-      pathname: "/nearby-courts",
-      params: {
-        latitude: String(location.coords.latitude),
-        longitude: String(location.coords.longitude),
-      },
-    });
   };
+
+  if (checkingExisting) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: "#0B0B0B",
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <ActivityIndicator color="#F97316" size="large" />
+      </View>
+    );
+  }
 
   return (
     <View
       style={{
         flex: 1,
         backgroundColor: "#0B0B0B",
-        justifyContent: "center",
-        padding: 24,
+        paddingTop: insets.top + 8,
+        paddingHorizontal: 24,
+        paddingBottom: Math.max(insets.bottom, 24),
       }}
     >
+      <ScreenBackButton />
+      <View style={{ flex: 1, justifyContent: "center" }}>
       <Text style={{ color: "white", fontSize: 30, fontWeight: "bold" }}>
         Find runs near you
       </Text>
@@ -84,6 +139,7 @@ export default function LocationPermissionScreen() {
           Enter City Manually
         </Text>
       </Pressable>
+      </View>
     </View>
   );
 }

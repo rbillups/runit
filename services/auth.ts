@@ -50,17 +50,21 @@ export async function getAuthSession(): Promise<Session | null> {
   return data.session ?? null;
 }
 
-export async function getCurrentUser(): Promise<User | null> {
-  const session = await getAuthSession();
-  return session?.user ?? null;
+function isInvalidSessionError(error: AuthError): boolean {
+  const message = error.message?.toLowerCase() ?? "";
+  const status = error.status;
+  return (
+    status === 401 ||
+    status === 403 ||
+    message.includes("invalid jwt") ||
+    message.includes("jwt expired") ||
+    message.includes("does not exist") ||
+    message.includes("user not found") ||
+    message.includes("session not found")
+  );
 }
 
-export async function getCurrentProfile(): Promise<Profile | null> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return null;
-  }
-
+async function getProfileForUser(user: User): Promise<Profile | null> {
   const { data, error } = await supabase
     .from("profiles")
     .select("id,username")
@@ -68,7 +72,7 @@ export async function getCurrentProfile(): Promise<Profile | null> {
     .maybeSingle();
 
   if (error) {
-    console.error("getCurrentProfile", error.message);
+    console.error("getProfileForUser", error.message);
     throw error;
   }
 
@@ -80,6 +84,91 @@ export async function getCurrentProfile(): Promise<Profile | null> {
     id: data.id,
     username: data.username.trim(),
   };
+}
+
+/**
+ * Validates the stored session against the server (e.g. after auth.users was cleared).
+ * Clears local session and returns signed-out state when invalid.
+ */
+export async function validateAuthSession(): Promise<{
+  user: User | null;
+  profile: Profile | null;
+}> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+
+  if (sessionError) {
+    console.warn("validateAuthSession session error:", sessionError.message);
+    try {
+      await signOut();
+    } catch {
+      // ignore sign-out errors while clearing stale state
+    }
+    return { user: null, profile: null };
+  }
+
+  if (!sessionData.session) {
+    return { user: null, profile: null };
+  }
+
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+
+  if (userError) {
+    if (isInvalidSessionError(userError)) {
+      console.warn(
+        "validateAuthSession clearing stale session:",
+        userError.message
+      );
+      try {
+        await signOut();
+      } catch {
+        // ignore
+      }
+      return { user: null, profile: null };
+    }
+    console.warn("validateAuthSession getUser failed:", userError.message);
+    return { user: null, profile: null };
+  }
+
+  const user = userData.user;
+  if (!user) {
+    try {
+      await signOut();
+    } catch {
+      // ignore
+    }
+    return { user: null, profile: null };
+  }
+
+  try {
+    const profile = await getProfileForUser(user);
+    return { user, profile };
+  } catch (profileError) {
+    console.warn("validateAuthSession profile load failed:", profileError);
+    return { user, profile: null };
+  }
+}
+
+export async function getCurrentUser(): Promise<User | null> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session) {
+    return null;
+  }
+
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    return null;
+  }
+
+  return data.user;
+}
+
+export async function getCurrentProfile(): Promise<Profile | null> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return null;
+  }
+
+  return getProfileForUser(user);
 }
 
 export async function ensureProfile(username: string): Promise<Profile> {
