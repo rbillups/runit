@@ -12,14 +12,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { RunItBadge } from "@/components/run-it-badge";
 import { RunAttendees } from "@/components/run-attendees";
+import { RunRsvpActions } from "@/components/run-rsvp-actions";
 import {
   AuthRequiredError,
-  DuplicateRsvpError,
+  cancelRsvp,
+  formatRsvpCounts,
   getRunById,
+  getUserRsvpStatus,
+  partitionAttendeesByStatus,
   rsvpToRun,
   subscribeToRsvps,
   subscribeToRuns,
   type RunDetail,
+  type RsvpStatus,
 } from "@/services/live-runs";
 import {
   getRunStatusLabel,
@@ -33,7 +38,6 @@ import {
   RunItTypography,
   runItCard,
   runItCardActive,
-  runItPrimaryButton,
   runItSecondaryButton,
 } from "@/constants/runItTheme";
 import { shareRun } from "@/utils/run-share";
@@ -41,7 +45,7 @@ import { shareRun } from "@/utils/run-share";
 export default function RunDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { requireAuth, refreshProfile } = useAuth();
+  const { user, requireAuth, refreshProfile } = useAuth();
   const { id } = useLocalSearchParams<{ id: string }>();
   const runId =
     typeof id === "string" ? id : Array.isArray(id) ? id[0] : undefined;
@@ -86,37 +90,37 @@ export default function RunDetailScreen() {
     };
   }, [refreshRun]);
 
-  const performRsvp = async () => {
+  const performRsvpAction = async (action: RsvpStatus | "cancel") => {
     if (!runId) {
       return;
     }
     setRsvpBusy(true);
     try {
-      await rsvpToRun(runId);
+      if (action === "cancel") {
+        await cancelRsvp(runId);
+      } else {
+        await rsvpToRun(runId, action);
+      }
       await refreshRun();
     } catch (e) {
-      if (e instanceof DuplicateRsvpError) {
-        Alert.alert("Already RSVP'd", "You already RSVP'd to this run.");
-        return;
-      }
       if (e instanceof AuthRequiredError) {
         await refreshProfile();
         requireAuth(() => {
-          void performRsvp();
+          void performRsvpAction(action);
         });
         return;
       }
       const message =
-        e instanceof Error ? e.message : "Could not RSVP. Try again.";
+        e instanceof Error ? e.message : "Could not update RSVP. Try again.";
       Alert.alert("RSVP failed", message);
     } finally {
       setRsvpBusy(false);
     }
   };
 
-  const handleRsvp = () => {
+  const handleRsvpAction = (action: RsvpStatus | "cancel") => {
     requireAuth(() => {
-      void performRsvp();
+      void performRsvpAction(action);
     });
   };
 
@@ -181,6 +185,8 @@ export default function RunDetailScreen() {
   const runEnded = !isRunVisible(run.startsAt);
   const statusLabel = getRunStatusLabel(run.startsAt);
   const statusAccent = runPhase === "live" || runPhase === "likely-active";
+  const userRsvpStatus = getUserRsvpStatus(run.attendees, user?.id);
+  const { going, maybe } = partitionAttendeesByStatus(run.attendees);
 
   return (
     <View style={{ flex: 1, backgroundColor: RunItColors.background }}>
@@ -236,7 +242,7 @@ export default function RunDetailScreen() {
               }
             />
             <RunItBadge
-              label={`${run.players} ${run.players === 1 ? "player" : "players"}`}
+              label={formatRsvpCounts(run.goingCount, run.maybeCount)}
               variant="type"
             />
           </View>
@@ -260,10 +266,12 @@ export default function RunDetailScreen() {
           <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>
             Who&apos;s Going
           </Text>
-          <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
-            Pull up with the squad — RSVP so others know.
-          </Text>
-          <RunAttendees attendees={run.attendees} />
+          <RunAttendees attendees={going} />
+        </View>
+
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
+          <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Maybe</Text>
+          <RunAttendees attendees={maybe} />
         </View>
 
         <View style={{ marginTop: RunItSpacing.xl, gap: RunItSpacing.md }}>
@@ -277,19 +285,16 @@ export default function RunDetailScreen() {
             >
               This run has ended.
             </Text>
-          ) : null}
-
-          <Pressable
-            onPress={handleRsvp}
-            disabled={rsvpBusy || runEnded}
-            style={({ pressed }) =>
-              runItPrimaryButton(pressed, rsvpBusy || runEnded)
-            }
-          >
-            <Text style={RunItTypography.button}>
-              {rsvpBusy ? "RSVP'ing…" : "RSVP to This Run"}
-            </Text>
-          </Pressable>
+          ) : (
+            <RunRsvpActions
+              disabled={runEnded}
+              busy={rsvpBusy}
+              userRsvpStatus={userRsvpStatus}
+              onGoing={() => handleRsvpAction("going")}
+              onMaybe={() => handleRsvpAction("maybe")}
+              onCancel={() => handleRsvpAction("cancel")}
+            />
+          )}
 
           <Pressable
             onPress={() => void handleShare()}
@@ -299,22 +304,6 @@ export default function RunDetailScreen() {
               Share Run
             </Text>
           </Pressable>
-
-          {run.court ? (
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: "/court/[id]",
-                  params: { id: run.courtId },
-                })
-              }
-              style={({ pressed }) => runItSecondaryButton(pressed)}
-            >
-              <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
-                View Court
-              </Text>
-            </Pressable>
-          ) : null}
         </View>
       </ScrollView>
     </View>

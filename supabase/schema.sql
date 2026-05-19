@@ -62,4 +62,6 @@ create policy "rsvps insert" on public.rsvps for insert with check (true);
 -- );
 -- alter table public.runs add column if not exists creator_id uuid references auth.users (id);
 -- alter table public.rsvps add column if not exists user_id uuid references auth.users (id);
+-- alter table public.rsvps add column if not exists status text not null default 'going'
+--   check (status in ('going', 'maybe'));
 -- create unique index if not exists rsvps_run_user_unique on public.rsvps (run_id, user_id);

@@ -9,7 +9,7 @@
  * - courts: id, name, latitude, longitude, type, address, source,
  *   source_place_id, verified, updated_at
  * - runs: id (uuid), court_id (fk courts), starts_at (timestamptz), creator_id (uuid)
- * - rsvps: id (uuid), run_id (fk runs), user_id (uuid)
+ * - rsvps: id (uuid), run_id (fk runs), user_id (uuid), status ('going' | 'maybe')
  * - profiles: id (uuid), username (text)
  *
  * Enable Realtime on `runs` and `rsvps` for subscriptions. RLS must allow
@@ -28,9 +28,12 @@ export class DuplicateRsvpError extends Error {
   override name = "DuplicateRsvpError";
 }
 
+export type RsvpStatus = "going" | "maybe";
+
 export type RunAttendee = {
   userId: string;
   username: string | null;
+  status: RsvpStatus;
 };
 
 export type RunDetail = {
@@ -39,6 +42,8 @@ export type RunDetail = {
   startsAt: string;
   time: string;
   players: number;
+  goingCount: number;
+  maybeCount: number;
   attendees: RunAttendee[];
   court: LiveCourt | null;
 };
@@ -64,9 +69,67 @@ export type LiveRun = {
   id: string;
   startsAt: string;
   time: string;
+  /** Committed players (status = going). Same as goingCount. */
   players: number;
+  goingCount: number;
+  maybeCount: number;
   attendees: RunAttendee[];
 };
+
+export function normalizeRsvpStatus(status: string | null | undefined): RsvpStatus {
+  return status === "maybe" ? "maybe" : "going";
+}
+
+export function countAttendeesByStatus(attendees: RunAttendee[]): {
+  goingCount: number;
+  maybeCount: number;
+} {
+  let goingCount = 0;
+  let maybeCount = 0;
+  for (const attendee of attendees) {
+    if (attendee.status === "maybe") {
+      maybeCount += 1;
+    } else {
+      goingCount += 1;
+    }
+  }
+  return { goingCount, maybeCount };
+}
+
+export function formatRsvpCounts(goingCount: number, maybeCount: number): string {
+  const goingLabel = `${goingCount} going`;
+  if (maybeCount > 0) {
+    return `${goingLabel} · ${maybeCount} maybe`;
+  }
+  return goingLabel;
+}
+
+export function partitionAttendeesByStatus(attendees: RunAttendee[]): {
+  going: RunAttendee[];
+  maybe: RunAttendee[];
+} {
+  const going: RunAttendee[] = [];
+  const maybe: RunAttendee[] = [];
+  for (const attendee of attendees) {
+    if (attendee.status === "maybe") {
+      maybe.push(attendee);
+    } else {
+      going.push(attendee);
+    }
+  }
+  return { going, maybe };
+}
+
+export function getUserRsvpStatus(
+  attendees: RunAttendee[],
+  userId: string | undefined | null
+): RsvpStatus | null {
+  if (!userId) {
+    return null;
+  }
+  const match = attendees.find((a) => a.userId === userId);
+  return match?.status ?? null;
+}
 
 type CourtRow = {
   id: string;
@@ -235,6 +298,13 @@ type RunRow = {
 type RsvpRow = {
   run_id: string;
   user_id: string;
+  status: string | null;
+};
+
+type RunRsvpBundle = {
+  attendees: RunAttendee[];
+  goingCount: number;
+  maybeCount: number;
 };
 
 type ProfileRow = {
@@ -244,15 +314,15 @@ type ProfileRow = {
 
 async function fetchAttendeesByRunIds(
   runIds: string[]
-): Promise<Map<string, RunAttendee[]>> {
-  const byRun = new Map<string, RunAttendee[]>();
+): Promise<Map<string, RunRsvpBundle>> {
+  const byRun = new Map<string, RunRsvpBundle>();
   if (runIds.length === 0) {
     return byRun;
   }
 
   const { data: rsvpData, error: rsvpError } = await supabase
     .from("rsvps")
-    .select("run_id,user_id")
+    .select("run_id,user_id,status")
     .in("run_id", runIds);
 
   if (rsvpError) {
@@ -281,24 +351,41 @@ async function fetchAttendeesByRunIds(
   }
 
   for (const rsvp of rsvps) {
-    const list = byRun.get(rsvp.run_id) ?? [];
-    list.push({
+    const bundle = byRun.get(rsvp.run_id) ?? {
+      attendees: [],
+      goingCount: 0,
+      maybeCount: 0,
+    };
+    const status = normalizeRsvpStatus(rsvp.status);
+    bundle.attendees.push({
       userId: rsvp.user_id,
       username: profileById.get(rsvp.user_id) ?? null,
+      status,
     });
-    byRun.set(rsvp.run_id, list);
+    if (status === "maybe") {
+      bundle.maybeCount += 1;
+    } else {
+      bundle.goingCount += 1;
+    }
+    byRun.set(rsvp.run_id, bundle);
   }
 
   return byRun;
 }
 
-function mapRunRow(row: RunRow, attendees: RunAttendee[]): LiveRun {
+function emptyRunRsvpBundle(): RunRsvpBundle {
+  return { attendees: [], goingCount: 0, maybeCount: 0 };
+}
+
+function mapRunRow(row: RunRow, bundle: RunRsvpBundle): LiveRun {
   return {
     id: row.id,
     startsAt: row.starts_at,
     time: formatRunTimeLabel(row.starts_at),
-    players: attendees.length,
-    attendees,
+    players: bundle.goingCount,
+    goingCount: bundle.goingCount,
+    maybeCount: bundle.maybeCount,
+    attendees: bundle.attendees,
   };
 }
 
@@ -325,7 +412,7 @@ export async function getRunsForCourt(courtId: string): Promise<LiveRun[]> {
   const attendeesByRun = await fetchAttendeesByRunIds(rows.map((r) => r.id));
 
   return rows.map((row) =>
-    mapRunRow(row, attendeesByRun.get(row.id) ?? [])
+    mapRunRow(row, attendeesByRun.get(row.id) ?? emptyRunRsvpBundle())
   );
 }
 
@@ -356,22 +443,125 @@ export async function createRun(
   return data?.id ?? null;
 }
 
-export async function rsvpToRun(runId: string): Promise<void> {
+type RsvpWriteRow = {
+  id: string;
+  status: string | null;
+};
+
+function rsvpRowMatchesStatus(
+  row: RsvpWriteRow | null | undefined,
+  expected: RsvpStatus
+): boolean {
+  return row != null && normalizeRsvpStatus(row.status) === expected;
+}
+
+async function updateRsvpStatusForUser(
+  runId: string,
+  userId: string,
+  status: RsvpStatus
+): Promise<RsvpWriteRow | null> {
+  const { data, error } = await supabase
+    .from("rsvps")
+    .update({ status })
+    .eq("run_id", runId)
+    .eq("user_id", userId)
+    .select("id,status");
+
+  if (error) {
+    console.error("updateRsvpStatusForUser", error.message);
+    throw error;
+  }
+
+  const row = (data as RsvpWriteRow[] | null)?.[0] ?? null;
+  return rsvpRowMatchesStatus(row, status) ? row : null;
+}
+
+export async function rsvpToRun(
+  runId: string,
+  status: RsvpStatus = "going"
+): Promise<void> {
   const user = await getCurrentUser();
   if (!user) {
     throw new AuthRequiredError();
   }
 
-  const { error } = await supabase.from("rsvps").insert({
-    run_id: runId,
-    user_id: user.id,
-  });
+  const normalized = normalizeRsvpStatus(status);
+
+  const { data: upserted, error: upsertError } = await supabase
+    .from("rsvps")
+    .upsert(
+      {
+        run_id: runId,
+        user_id: user.id,
+        status: normalized,
+      },
+      { onConflict: "run_id,user_id" }
+    )
+    .select("id,status");
+
+  if (!upsertError) {
+    const row = (upserted as RsvpWriteRow[] | null)?.[0] ?? null;
+    if (rsvpRowMatchesStatus(row, normalized)) {
+      return;
+    }
+  } else {
+    console.warn("rsvpToRun upsert failed, falling back to update:", upsertError.message);
+  }
+
+  const updated = await updateRsvpStatusForUser(runId, user.id, normalized);
+  if (updated) {
+    return;
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("rsvps")
+    .insert({
+      run_id: runId,
+      user_id: user.id,
+      status: normalized,
+    })
+    .select("id,status")
+    .maybeSingle();
+
+  if (insertError) {
+    if (insertError.code === "23505") {
+      const conflictUpdated = await updateRsvpStatusForUser(
+        runId,
+        user.id,
+        normalized
+      );
+      if (conflictUpdated) {
+        return;
+      }
+    }
+    console.error("rsvpToRun insert", insertError.message);
+    throw insertError;
+  }
+
+  if (rsvpRowMatchesStatus(inserted as RsvpWriteRow | null, normalized)) {
+    return;
+  }
+
+  throw new Error(
+    "Could not save RSVP. Apply supabase/migrations/20250519000000_rsvp_status.sql so users can update their own RSVPs."
+  );
+}
+
+export async function cancelRsvp(runId: string): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AuthRequiredError();
+  }
+
+  const { error } = await supabase
+    .from("rsvps")
+    .delete()
+    .eq("run_id", runId)
+    .eq("user_id", user.id)
+    .select("id");
 
   if (error) {
-    if (error.code === "23505") {
-      throw new DuplicateRsvpError();
-    }
-    console.error("rsvpToRun", error.message);
+    console.error("cancelRsvp", error.message);
     throw error;
   }
 }
@@ -399,7 +589,7 @@ export async function getRunById(runId: string): Promise<RunDetail | null> {
   };
 
   const attendeesByRun = await fetchAttendeesByRunIds([row.id]);
-  const attendees = attendeesByRun.get(row.id) ?? [];
+  const bundle = attendeesByRun.get(row.id) ?? emptyRunRsvpBundle();
 
   const { data: courtRow, error: courtError } = await supabase
     .from("courts")
@@ -421,8 +611,10 @@ export async function getRunById(runId: string): Promise<RunDetail | null> {
     courtId: row.court_id,
     startsAt: row.starts_at,
     time: formatRunTimeLabel(row.starts_at),
-    players: attendees.length,
-    attendees,
+    players: bundle.goingCount,
+    goingCount: bundle.goingCount,
+    maybeCount: bundle.maybeCount,
+    attendees: bundle.attendees,
     court,
   };
 }

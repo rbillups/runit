@@ -4,16 +4,20 @@ import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
 import { RunAttendees } from "@/components/run-attendees";
+import { RunRsvpActions } from "@/components/run-rsvp-actions";
 import {
   AuthRequiredError,
-  DuplicateRsvpError,
+  cancelRsvp,
+  formatRsvpCounts,
   getCourts,
   getRunsForCourt,
+  getUserRsvpStatus,
   rsvpToRun,
   subscribeToRsvps,
   subscribeToRuns,
   type LiveCourt,
   type LiveRun,
+  type RsvpStatus,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
 import {
@@ -89,7 +93,7 @@ function OutlineButton({
 
 export default function CourtDetailScreen() {
   const router = useRouter();
-  const { requireAuth, refreshProfile } = useAuth();
+  const { user, requireAuth, refreshProfile } = useAuth();
   const { id, latitude, longitude } = useLocalSearchParams<{
     id: string;
     latitude?: string;
@@ -159,34 +163,37 @@ export default function CourtDetailScreen() {
     };
   }, [refreshRuns]);
 
-  const performRsvp = async (runId: string) => {
+  const performRsvpAction = async (
+    runId: string,
+    action: RsvpStatus | "cancel"
+  ) => {
     setRsvpRunId(runId);
     try {
-      await rsvpToRun(runId);
+      if (action === "cancel") {
+        await cancelRsvp(runId);
+      } else {
+        await rsvpToRun(runId, action);
+      }
       await refreshRuns();
     } catch (e) {
-      if (e instanceof DuplicateRsvpError) {
-        Alert.alert("Already RSVP'd", "You already RSVP'd to this run.");
-        return;
-      }
       if (e instanceof AuthRequiredError) {
         await refreshProfile();
         requireAuth(() => {
-          void performRsvp(runId);
+          void performRsvpAction(runId, action);
         });
         return;
       }
       const message =
-        e instanceof Error ? e.message : "Could not RSVP. Try again.";
+        e instanceof Error ? e.message : "Could not update RSVP. Try again.";
       Alert.alert("RSVP failed", message);
     } finally {
       setRsvpRunId(null);
     }
   };
 
-  const handleRsvp = (runId: string) => {
+  const handleRsvpAction = (runId: string, action: RsvpStatus | "cancel") => {
     requireAuth(() => {
-      void performRsvp(runId);
+      void performRsvpAction(runId, action);
     });
   };
 
@@ -197,6 +204,8 @@ export default function CourtDetailScreen() {
     const statusLabel = getRunStatusLabel(run.startsAt);
     const phase = getRunStatusPhase(run.startsAt);
     const statusAccent = phase === "live" || phase === "likely-active";
+    const userRsvpStatus = getUserRsvpStatus(run.attendees, user?.id);
+    const rsvpBusy = rsvpRunId === run.id;
 
     return (
       <View
@@ -246,27 +255,18 @@ export default function CourtDetailScreen() {
         </View>
 
         <Text style={{ color: RunItColors.textMuted, fontSize: 14, marginTop: RunItSpacing.sm }}>
-          <Text style={{ color: RunItColors.text, fontWeight: "700" }}>
-            {run.players}
-          </Text>{" "}
-          {run.players === 1 ? "player" : "players"} going
+          {formatRsvpCounts(run.goingCount, run.maybeCount)}
         </Text>
-        <RunAttendees attendees={run.attendees} compact label="Who's going" />
+        <RunAttendees attendees={run.attendees} compact grouped />
 
-        <Pressable
-          onPress={() => handleRsvp(run.id)}
-          disabled={rsvpRunId === run.id}
-          style={({ pressed }) => ({
-            ...runItPrimaryButton(pressed, rsvpRunId === run.id),
-            marginTop: RunItSpacing.md,
-            paddingVertical: 12,
-            minHeight: 44,
-          })}
-        >
-          <Text style={RunItTypography.buttonSm}>
-            {rsvpRunId === run.id ? "RSVP'ing…" : "RSVP"}
-          </Text>
-        </Pressable>
+        <RunRsvpActions
+          disabled={false}
+          busy={rsvpBusy}
+          userRsvpStatus={userRsvpStatus}
+          onGoing={() => handleRsvpAction(run.id, "going")}
+          onMaybe={() => handleRsvpAction(run.id, "maybe")}
+          onCancel={() => handleRsvpAction(run.id, "cancel")}
+        />
 
         <View
           style={{

@@ -29,10 +29,12 @@ import {
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
 import { ScreenBackButton } from "@/components/screen-back-button";
+import { formatRsvpCounts } from "@/services/live-runs";
 import { getCourtRunSummaryLabel } from "@/utils/run-visibility";
 
 type NearbyCourtRow = LiveCourt & {
   playersGoing: number;
+  maybeGoing: number;
   nextRunTime: string | null;
   distanceMiles: number;
 };
@@ -117,11 +119,13 @@ export default function NearbyCourtsScreen() {
     const enriched: NearbyCourtRow[] = await Promise.all(
       base.map(async (court) => {
         const runs = await getRunsForCourt(court.id);
-        const playersGoing = runs.reduce((sum, run) => sum + run.players, 0);
+        const playersGoing = runs.reduce((sum, run) => sum + run.goingCount, 0);
+        const maybeGoing = runs.reduce((sum, run) => sum + run.maybeCount, 0);
         const nextRunTime = getCourtRunSummaryLabel(runs);
         return {
           ...court,
           playersGoing,
+          maybeGoing,
           nextRunTime,
           distanceMiles: getDistanceMiles(
             refLat,
@@ -261,11 +265,9 @@ export default function NearbyCourtsScreen() {
           }}
         >
           <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
-            <Text style={{ color: RunItColors.text, fontWeight: "700" }}>
-              {item.playersGoing}
-            </Text>
-            {" "}
-            {item.playersGoing === 1 ? "player" : "players"} going
+            {item.playersGoing > 0 || item.maybeGoing > 0
+              ? formatRsvpCounts(item.playersGoing, item.maybeGoing)
+              : "No RSVPs yet"}
           </Text>
         </View>
       </Pressable>
