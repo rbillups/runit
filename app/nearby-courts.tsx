@@ -1,5 +1,5 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -49,6 +49,7 @@ export default function NearbyCourtsScreen() {
   } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const isFirstFocus = useRef(true);
 
   const refreshNearbyCourts = useCallback(async () => {
     const parsedLat = Number(latitude);
@@ -100,6 +101,16 @@ export default function NearbyCourtsScreen() {
       cancelled = true;
     };
   }, [refreshNearbyCourts]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (isFirstFocus.current) {
+        isFirstFocus.current = false;
+        return;
+      }
+      void refreshNearbyCourts();
+    }, [refreshNearbyCourts])
+  );
 
   useEffect(() => {
     const unsubRuns = subscribeToRuns(() => {

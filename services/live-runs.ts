@@ -8,13 +8,30 @@
  * Expected tables (public schema):
  * - courts: id, name, latitude, longitude, type, address, source,
  *   source_place_id, verified, updated_at
- * - runs: id (uuid), court_id (fk courts), starts_at (timestamptz)
- * - rsvps: id (uuid), run_id (fk runs)
+ * - runs: id (uuid), court_id (fk courts), starts_at (timestamptz), creator_id (uuid)
+ * - rsvps: id (uuid), run_id (fk runs), user_id (uuid)
+ * - profiles: id (uuid), username (text)
  *
  * Enable Realtime on `runs` and `rsvps` for subscriptions. RLS must allow
  * select/insert appropriate for your app (anon insert for rsvps if needed).
  */
+import { AuthRequiredError, getCurrentUser } from "@/services/auth";
 import { supabase } from "@/services/supabase";
+
+export { AuthRequiredError };
+
+export class DuplicateRsvpError extends Error {
+  override name = "DuplicateRsvpError";
+}
+
+export type RunDetail = {
+  id: string;
+  courtId: string;
+  startsAt: string;
+  time: string;
+  players: number;
+  court: LiveCourt | null;
+};
 
 export type LiveCourt = {
   id: string;
@@ -250,9 +267,18 @@ export async function createRun(
   courtId: string,
   startsAt: string
 ): Promise<string | null> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AuthRequiredError();
+  }
+
   const { data, error } = await supabase
     .from("runs")
-    .insert({ court_id: courtId, starts_at: startsAt })
+    .insert({
+      court_id: courtId,
+      starts_at: startsAt,
+      creator_id: user.id,
+    })
     .select("id")
     .single();
 
@@ -265,12 +291,72 @@ export async function createRun(
 }
 
 export async function rsvpToRun(runId: string): Promise<void> {
-  const { error } = await supabase.from("rsvps").insert({ run_id: runId });
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AuthRequiredError();
+  }
+
+  const { error } = await supabase.from("rsvps").insert({
+    run_id: runId,
+    user_id: user.id,
+  });
 
   if (error) {
+    if (error.code === "23505") {
+      throw new DuplicateRsvpError();
+    }
     console.error("rsvpToRun", error.message);
     throw error;
   }
+}
+
+export async function getRunById(runId: string): Promise<RunDetail | null> {
+  const { data, error } = await supabase
+    .from("runs")
+    .select("id,court_id,starts_at")
+    .eq("id", runId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("getRunById", error.message);
+    throw error;
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  const row = data as {
+    id: string;
+    court_id: string;
+    starts_at: string;
+  };
+
+  const rsvpCounts = await countRsvpsByRunId([row.id]);
+
+  const { data: courtRow, error: courtError } = await supabase
+    .from("courts")
+    .select(
+      "id,name,latitude,longitude,type,address,source,source_place_id,verified"
+    )
+    .eq("id", row.court_id)
+    .maybeSingle();
+
+  if (courtError) {
+    console.error("getRunById court", courtError.message);
+    throw courtError;
+  }
+
+  const court = courtRow ? mapCourtRow(courtRow as CourtRow) : null;
+
+  return {
+    id: row.id,
+    courtId: row.court_id,
+    startsAt: row.starts_at,
+    time: formatRunTimeLabel(row.starts_at),
+    players: rsvpCounts.get(row.id) ?? 0,
+    court,
+  };
 }
 
 function uniqueChannelSuffix(): string {

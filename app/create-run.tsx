@@ -1,9 +1,10 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { createRun } from "@/services/live-runs";
+import { useAuth } from "@/contexts/auth-context";
+import { AuthRequiredError, createRun } from "@/services/live-runs";
 
 function getMinimumDate(): Date {
   const now = new Date();
@@ -41,6 +42,7 @@ function normalizeCourtId(
 
 export default function CreateRunScreen() {
   const router = useRouter();
+  const { requireAuth } = useAuth();
   const insets = useSafeAreaInsets();
   const { courtId, latitude, longitude } = useLocalSearchParams<{
     courtId?: string | string[];
@@ -53,7 +55,7 @@ export default function CreateRunScreen() {
   const [selectedDate, setSelectedDate] = useState<Date>(minimumDate);
   const [saving, setSaving] = useState(false);
 
-  const handleCreateRun = async () => {
+  const submitCreateRun = async () => {
     if (!normalizedCourtId) {
       return;
     }
@@ -69,9 +71,25 @@ export default function CreateRunScreen() {
           ...(longitude ? { longitude: String(longitude) } : {}),
         },
       });
+    } catch (e) {
+      if (e instanceof AuthRequiredError) {
+        requireAuth(() => {
+          void submitCreateRun();
+        });
+        return;
+      }
+      const message =
+        e instanceof Error ? e.message : "Could not create run. Try again.";
+      Alert.alert("Create run failed", message);
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCreateRun = () => {
+    requireAuth(() => {
+      void submitCreateRun();
+    });
   };
 
   return (
@@ -125,7 +143,7 @@ export default function CreateRunScreen() {
       </View>
 
       <Pressable
-        onPress={handleCreateRun}
+        onPress={() => handleCreateRun()}
         disabled={!normalizedCourtId || saving}
         style={({ pressed }) => ({
           marginTop: 24,

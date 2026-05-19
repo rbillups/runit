@@ -1,8 +1,10 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuth } from "@/contexts/auth-context";
 import {
+  DuplicateRsvpError,
   getCourts,
   getRunsForCourt,
   rsvpToRun,
@@ -12,6 +14,7 @@ import {
   type LiveRun,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
+import { shareRun } from "@/utils/run-share";
 
 function Row({
   label,
@@ -41,8 +44,38 @@ function Row({
   );
 }
 
+function OutlineButton({
+  label,
+  onPress,
+  flex,
+}: {
+  label: string;
+  onPress: () => void;
+  flex?: number;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: flex ?? 1,
+        backgroundColor: pressed ? "#262626" : "#171717",
+        paddingVertical: 10,
+        borderRadius: 10,
+        alignItems: "center",
+        borderWidth: 1,
+        borderColor: "#3F3F46",
+      })}
+    >
+      <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "600" }}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export default function CourtDetailScreen() {
   const router = useRouter();
+  const { requireAuth } = useAuth();
   const { id, latitude, longitude } = useLocalSearchParams<{
     id: string;
     latitude?: string;
@@ -55,6 +88,7 @@ export default function CourtDetailScreen() {
   const [court, setCourt] = useState<LiveCourt | null>(null);
   const [runs, setRuns] = useState<LiveRun[]>([]);
   const [ready, setReady] = useState(false);
+  const [rsvpRunId, setRsvpRunId] = useState<string | null>(null);
 
   const userLat = Number(latitude);
   const userLon = Number(longitude);
@@ -110,6 +144,57 @@ export default function CourtDetailScreen() {
       unsubRsvps();
     };
   }, [refreshRuns]);
+
+  const performRsvp = async (runId: string) => {
+    setRsvpRunId(runId);
+    try {
+      await rsvpToRun(runId);
+      await refreshRuns();
+    } catch (e) {
+      if (e instanceof DuplicateRsvpError) {
+        Alert.alert("Already RSVP'd", "You already RSVP'd to this run.");
+        return;
+      }
+      const message =
+        e instanceof Error ? e.message : "Could not RSVP. Try again.";
+      Alert.alert("RSVP failed", message);
+    } finally {
+      setRsvpRunId(null);
+    }
+  };
+
+  const handleRsvp = (runId: string) => {
+    requireAuth(() => {
+      void performRsvp(runId);
+    });
+  };
+
+  const handleShare = async (run: LiveRun) => {
+    if (!court) {
+      return;
+    }
+    await shareRun(run.id, court.name, run.time);
+  };
+
+  const handleStartRun = () => {
+    if (!court) {
+      return;
+    }
+    requireAuth(() => {
+      router.push({
+        pathname: "/create-run",
+        params: {
+          courtId: court.id,
+          ...(hasUserCoords
+            ? {
+                latitude: String(userLat),
+                longitude: String(userLon),
+              }
+            : {}),
+        },
+      });
+    });
+  };
 
   if (!idStr) {
     return (
@@ -245,22 +330,49 @@ export default function CourtDetailScreen() {
               </View>
 
               <Pressable
-                onPress={async () => {
-                  await rsvpToRun(run.id);
-                  await refreshRuns();
-                }}
+                onPress={() => handleRsvp(run.id)}
+                disabled={rsvpRunId === run.id}
                 style={({ pressed }) => ({
                   marginTop: 10,
-                  backgroundColor: pressed ? "#EA580C" : "#F97316",
+                  backgroundColor:
+                    rsvpRunId === run.id
+                      ? "#3F3F46"
+                      : pressed
+                        ? "#EA580C"
+                        : "#F97316",
                   paddingVertical: 10,
                   borderRadius: 10,
                   alignItems: "center",
                 })}
               >
                 <Text style={{ color: "#FFFFFF", fontSize: 14, fontWeight: "700" }}>
-                  RSVP
+                  {rsvpRunId === run.id ? "RSVP'ing…" : "RSVP"}
                 </Text>
               </Pressable>
+
+              <View
+                style={{
+                  flexDirection: "row",
+                  gap: 8,
+                  marginTop: 8,
+                }}
+              >
+                <OutlineButton
+                  label="Share"
+                  onPress={() => {
+                    void handleShare(run);
+                  }}
+                />
+                <OutlineButton
+                  label="View Run"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/run/[id]",
+                      params: { id: run.id },
+                    })
+                  }
+                />
+              </View>
             </View>
           ))}
         </View>
@@ -278,20 +390,7 @@ export default function CourtDetailScreen() {
         }}
       >
         <Pressable
-          onPress={() =>
-            router.push({
-              pathname: "/create-run",
-              params: {
-                courtId: court.id,
-                ...(hasUserCoords
-                  ? {
-                      latitude: String(userLat),
-                      longitude: String(userLon),
-                    }
-                  : {}),
-              },
-            })
-          }
+          onPress={handleStartRun}
           style={({ pressed }) => ({
             backgroundColor: pressed ? "#EA580C" : "#F97316",
             paddingVertical: 14,

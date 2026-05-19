@@ -53,3 +53,13 @@ create policy "runs read" on public.runs for select using (true);
 create policy "runs insert" on public.runs for insert with check (true);
 create policy "rsvps read" on public.rsvps for select using (true);
 create policy "rsvps insert" on public.rsvps for insert with check (true);
+
+-- Auth / profiles (apply in Supabase if not already migrated)
+-- create table public.profiles (
+--   id uuid primary key references auth.users (id) on delete cascade,
+--   username text not null unique,
+--   created_at timestamptz not null default now()
+-- );
+-- alter table public.runs add column if not exists creator_id uuid references auth.users (id);
+-- alter table public.rsvps add column if not exists user_id uuid references auth.users (id);
+-- create unique index if not exists rsvps_run_user_unique on public.rsvps (run_id, user_id);
