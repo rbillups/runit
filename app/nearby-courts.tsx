@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   FlatList,
   ListRenderItem,
   Pressable,
@@ -9,7 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  getCourts,
+  discoverCourts,
   getRunsForCourt,
   subscribeToRsvps,
   subscribeToRuns,
@@ -47,20 +48,18 @@ export default function NearbyCourtsScreen() {
     lon: number;
   } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const refreshNearbyCourts = useCallback(async () => {
-    const base = await getCourts();
     const parsedLat = Number(latitude);
     const parsedLon = Number(longitude);
     const hasUserCoords =
       Number.isFinite(parsedLat) && Number.isFinite(parsedLon);
-    const refLat = hasUserCoords
-      ? parsedLat
-      : (base[0]?.latitude ?? 40.7128);
-    const refLon = hasUserCoords
-      ? parsedLon
-      : (base[0]?.longitude ?? -74.006);
+    const refLat = hasUserCoords ? parsedLat : 40.7128;
+    const refLon = hasUserCoords ? parsedLon : -74.006;
     setSortCenter({ lat: refLat, lon: refLon });
+
+    const base = await discoverCourts(refLat, refLon);
 
     const enriched: NearbyCourtRow[] = await Promise.all(
       base.map(async (court) => {
@@ -86,7 +85,20 @@ export default function NearbyCourtsScreen() {
   }, [latitude, longitude]);
 
   useEffect(() => {
-    void refreshNearbyCourts();
+    let cancelled = false;
+    setLoading(true);
+    void (async () => {
+      try {
+        await refreshNearbyCourts();
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [refreshNearbyCourts]);
 
   useEffect(() => {
@@ -142,6 +154,15 @@ export default function NearbyCourtsScreen() {
         {item.name}
       </Text>
 
+      {item.address ? (
+        <Text
+          style={{ color: "#9CA3AF", fontSize: 13, marginTop: 6 }}
+          numberOfLines={2}
+        >
+          {item.address}
+        </Text>
+      ) : null}
+
       <Text style={{ color: "#9CA3AF", fontSize: 14, marginTop: 10 }}>
         Distance ·{" "}
         <Text style={{ color: "#E5E7EB", fontWeight: "600" }}>
@@ -178,6 +199,42 @@ export default function NearbyCourtsScreen() {
     </Pressable>
   );
 
+  const listEmpty = loading ? (
+    <View style={{ alignItems: "center", paddingVertical: 48 }}>
+      <ActivityIndicator color="#F97316" size="large" />
+      <Text style={{ color: "#9CA3AF", marginTop: 16, fontSize: 15 }}>
+        Finding courts near you…
+      </Text>
+    </View>
+  ) : (
+    <View style={{ paddingVertical: 32, alignItems: "center" }}>
+      <Text
+        style={{
+          color: "#9CA3AF",
+          fontSize: 16,
+          textAlign: "center",
+          lineHeight: 22,
+        }}
+      >
+        No courts found nearby yet
+      </Text>
+      <Pressable
+        onPress={() => {}}
+        style={({ pressed }) => ({
+          marginTop: 20,
+          backgroundColor: pressed ? "#EA580C" : "#F97316",
+          paddingVertical: 14,
+          paddingHorizontal: 24,
+          borderRadius: 12,
+        })}
+      >
+        <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700" }}>
+          Add a Court
+        </Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: "#0B0B0B" }}>
       <FlatList
@@ -186,7 +243,9 @@ export default function NearbyCourtsScreen() {
         renderItem={renderItem}
         refreshing={refreshing}
         onRefresh={handleRefresh}
+        ListEmptyComponent={listEmpty}
         contentContainerStyle={{
+          flexGrow: 1,
           paddingHorizontal: 20,
           paddingTop: insets.top + 16,
           paddingBottom: bottomPad,

@@ -1,12 +1,31 @@
 -- Run in Supabase SQL editor. Adjust RLS for production.
+--
+-- Court discovery: Google Places API key lives ONLY in Supabase Edge Function
+-- secrets (GOOGLE_PLACES_API_KEY). The Expo app calls discover-courts via
+-- supabase.functions.invoke — never embed provider keys in EXPO_PUBLIC_* env.
 
 create table if not exists public.courts (
   id text primary key,
   name text not null,
   latitude double precision not null,
   longitude double precision not null,
-  type text not null default 'Outdoor'
+  type text not null default 'Outdoor',
+  address text,
+  source text not null default 'manual',
+  source_place_id text,
+  verified boolean not null default false,
+  updated_at timestamptz not null default now()
 );
+
+-- Migrate existing databases
+alter table public.courts add column if not exists address text;
+alter table public.courts add column if not exists source text not null default 'manual';
+alter table public.courts add column if not exists source_place_id text;
+alter table public.courts add column if not exists verified boolean not null default false;
+alter table public.courts add column if not exists updated_at timestamptz not null default now();
+
+create unique index if not exists courts_source_place_id_unique
+  on public.courts (source, source_place_id);
 
 create table if not exists public.runs (
   id uuid primary key default gen_random_uuid(),

@@ -1,8 +1,13 @@
 /**
  * Live Supabase API for courts, runs, and RSVPs.
  *
+ * Court discovery: the Expo app calls the Supabase Edge Function
+ * `discover-courts` via supabase.functions.invoke. Google Places API keys
+ * belong ONLY in Supabase Edge Function secrets — never in EXPO_PUBLIC_* env.
+ *
  * Expected tables (public schema):
- * - courts: id (text/uuid), name, latitude, longitude, type (text: Indoor|Outdoor)
+ * - courts: id, name, latitude, longitude, type, address, source,
+ *   source_place_id, verified, updated_at
  * - runs: id (uuid), court_id (fk courts), starts_at (timestamptz)
  * - rsvps: id (uuid), run_id (fk runs)
  *
@@ -17,6 +22,10 @@ export type LiveCourt = {
   latitude: number;
   longitude: number;
   type: "Indoor" | "Outdoor";
+  address?: string | null;
+  source?: string | null;
+  source_place_id?: string | null;
+  verified?: boolean | null;
 };
 
 export type LiveRun = {
@@ -31,19 +40,127 @@ type CourtRow = {
   latitude: number | string;
   longitude: number | string;
   type: string | null;
+  address?: string | null;
+  source?: string | null;
+  source_place_id?: string | null;
+  verified?: boolean | null;
 };
 
 function mapCourtRow(row: CourtRow): LiveCourt {
   const typeRaw = (row.type ?? "Outdoor").trim();
   const type: "Indoor" | "Outdoor" =
     typeRaw === "Indoor" || typeRaw === "Outdoor" ? typeRaw : "Outdoor";
+  const addr = row.address?.trim();
   return {
     id: row.id,
     name: row.name,
     latitude: Number(row.latitude),
     longitude: Number(row.longitude),
     type,
+    address: addr ? addr : null,
+    source: row.source ?? null,
+    source_place_id: row.source_place_id ?? null,
+    verified: row.verified ?? null,
   };
+}
+
+type DiscoverCourtsResponse = {
+  courts?: CourtRow[];
+  discoveredCount?: number;
+  source?: string;
+  error?: string;
+  warning?: string;
+};
+
+async function logEdgeFunctionError(error: unknown): Promise<void> {
+  const err = error as {
+    message?: string;
+    name?: string;
+    context?: Response;
+  };
+
+  let responseStatus: number | undefined;
+  let responseBody: unknown = null;
+
+  try {
+    if (err.context && typeof err.context.json === "function") {
+      responseStatus = err.context.status;
+      responseBody = await err.context.json();
+    }
+  } catch (parseError) {
+    console.warn("discoverCourts could not parse error response body:", parseError);
+  }
+
+  console.warn("discoverCourts Edge Function failed — falling back to getCourts()", {
+    message: err.message ?? String(error),
+    name: err.name,
+    status: responseStatus,
+    body: responseBody,
+  });
+}
+
+/**
+ * Discovers courts near a point via the discover-courts Edge Function.
+ * On failure, falls back to getCourts() so the app stays usable offline or
+ * when the function is not deployed.
+ */
+async function fallbackCourts(): Promise<LiveCourt[]> {
+  try {
+    return await getCourts();
+  } catch (fallbackError) {
+    console.warn("getCourts fallback failed:", fallbackError);
+    return [];
+  }
+}
+
+export async function discoverCourts(
+  latitude: number,
+  longitude: number
+): Promise<LiveCourt[]> {
+  try {
+    const { data, error } = await supabase.functions.invoke("discover-courts", {
+      body: { latitude, longitude },
+    });
+
+    if (error) {
+      await logEdgeFunctionError(error);
+      return fallbackCourts();
+    }
+
+    const payload = data as DiscoverCourtsResponse | null;
+
+    if (payload?.error) {
+      console.warn(
+        "discoverCourts returned error in body, falling back to getCourts():",
+        payload.error,
+        payload
+      );
+      return fallbackCourts();
+    }
+
+    if (payload && Array.isArray(payload.courts)) {
+      console.log("Dynamic discovery succeeded", {
+        discoveredCount: payload.discoveredCount ?? payload.courts.length,
+        source: payload.source ?? "unknown",
+        courtsReturned: payload.courts.length,
+        warning: payload.warning ?? null,
+      });
+      return payload.courts.map(mapCourtRow);
+    }
+
+    console.warn(
+      "discoverCourts returned unexpected shape, falling back to getCourts():",
+      payload
+    );
+    return fallbackCourts();
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn(
+      `discoverCourts threw (${message}), falling back to getCourts():`,
+      e
+    );
+    return fallbackCourts();
+  }
 }
 
 function formatRunTimeLabel(iso: string): string {
@@ -63,7 +180,9 @@ function formatRunTimeLabel(iso: string): string {
 export async function getCourts(): Promise<LiveCourt[]> {
   const { data, error } = await supabase
     .from("courts")
-    .select("id,name,latitude,longitude,type")
+    .select(
+      "id,name,latitude,longitude,type,address,source,source_place_id,verified"
+    )
     .order("name");
 
   if (error) {
