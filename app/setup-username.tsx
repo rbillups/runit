@@ -51,7 +51,9 @@ export default function SetupUsernameScreen() {
 
   return (
     <View style={runItScreenPadding(insets)}>
-      <Text style={{ fontSize: 40, marginBottom: RunItSpacing.sm }}>🏀</Text>
+      <Text style={{ ...RunItTypography.brandSm, marginBottom: RunItSpacing.sm }}>
+        UP Next
+      </Text>
       <Text style={RunItTypography.title}>Pick your handle</Text>
       <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
         Other players will see this when you RSVP to runs.
@@ -78,7 +80,7 @@ export default function SetupUsernameScreen() {
           style={{
             marginTop: RunItSpacing.lg,
             padding: RunItSpacing.md,
-            borderRadius: 10,
+            borderRadius: 12,
             backgroundColor: RunItColors.errorSoft,
             borderWidth: 1,
             borderColor: "rgba(239, 68, 68, 0.35)",

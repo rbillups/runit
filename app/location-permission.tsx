@@ -94,23 +94,20 @@ export default function LocationPermissionScreen() {
     <View style={runItScreenPadding(insets)}>
       <ScreenBackButton />
       <View style={{ flex: 1, justifyContent: "center" }}>
-        <Text style={{ fontSize: 40, marginBottom: RunItSpacing.md }}>📍</Text>
-        <Text style={RunItTypography.title}>Find courts near you</Text>
+        <Text style={RunItTypography.title}>Find runs near you</Text>
 
         <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.md }}>
-          We use your location to show nearby basketball courts and who&apos;s
-          playing today.
+          We use your location to show nearby basketball courts and who&apos;s playing
+          today.
         </Text>
 
         <Text
           style={{
             ...RunItTypography.body,
             marginTop: RunItSpacing.lg,
-            color: RunItColors.textDim,
           }}
         >
-          We only use your location to find courts near you. Nothing is shared
-          publicly.
+          We only use your location to find courts and runs near you.
         </Text>
 
         {error ? (
@@ -118,7 +115,7 @@ export default function LocationPermissionScreen() {
             style={{
               marginTop: RunItSpacing.lg,
               padding: RunItSpacing.md,
-              borderRadius: 10,
+              borderRadius: 12,
               backgroundColor: RunItColors.errorSoft,
               borderWidth: 1,
               borderColor: "rgba(239, 68, 68, 0.35)",
@@ -147,7 +144,7 @@ export default function LocationPermissionScreen() {
             marginTop: RunItSpacing.md,
           })}
         >
-          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
+          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.muted }}>
             Enter City Manually
           </Text>
         </Pressable>

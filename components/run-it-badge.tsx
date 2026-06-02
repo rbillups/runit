@@ -9,9 +9,14 @@ import {
 type RunItBadgeProps = {
   label: string;
   variant?: RunStatusBadgeVariant;
+  onLight?: boolean;
 };
 
-export function RunItBadge({ label, variant = "muted" }: RunItBadgeProps) {
+export function RunItBadge({
+  label,
+  variant = "muted",
+  onLight,
+}: RunItBadgeProps) {
   return (
     <View
       style={{
@@ -19,10 +24,12 @@ export function RunItBadge({ label, variant = "muted" }: RunItBadgeProps) {
         paddingHorizontal: 10,
         borderRadius: RunItRadius.pill,
         borderWidth: 1,
-        ...runItBadgeStyle(variant),
+        ...runItBadgeStyle(variant, onLight),
       }}
     >
-      <Text style={{ fontSize: 12, ...runItBadgeTextStyle(variant) }}>{label}</Text>
+      <Text style={{ fontSize: 12, ...runItBadgeTextStyle(variant, onLight) }}>
+        {label}
+      </Text>
     </View>
   );
 }

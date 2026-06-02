@@ -352,9 +352,11 @@ export default function AuthScreen() {
           paddingBottom: Math.max(insets.bottom, 24),
         }}
       >
-        <Text style={{ fontSize: 40, marginBottom: RunItSpacing.sm }}>🏀</Text>
+        <Text style={{ ...RunItTypography.brandSm, marginBottom: RunItSpacing.sm }}>
+          UP Next
+        </Text>
         <Text style={RunItTypography.title}>
-          {authMode === "signin" ? "Welcome back" : "Join RunIt"}
+          {authMode === "signin" ? "Welcome back" : "Join UP Next"}
         </Text>
         <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
           {authMode === "signin"

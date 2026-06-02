@@ -22,7 +22,7 @@ export default function RootLayout() {
             headerBackTitle: '',
             headerBackButtonDisplayMode: 'minimal',
           }}>
-          <Stack.Screen name="(tabs)" options={{ title: 'RunIt' }} />
+          <Stack.Screen name="(tabs)" options={{ title: 'UP Next' }} />
           <Stack.Screen name="location-permission" />
           <Stack.Screen name="nearby-courts" />
           <Stack.Screen name="manual-location" />

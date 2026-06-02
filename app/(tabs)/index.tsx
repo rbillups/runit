@@ -46,10 +46,10 @@ export default function HomeScreen() {
           style={({ pressed }) => ({
             paddingVertical: RunItSpacing.sm,
             paddingHorizontal: 14,
-            borderRadius: RunItRadius.sm,
-            backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.cardElevated,
+            borderRadius: RunItRadius.lg,
+            backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.surface,
             borderWidth: 1,
-            borderColor: RunItColors.borderAccent,
+            borderColor: RunItColors.border,
           })}
         >
           <Text style={RunItTypography.link}>Account</Text>
@@ -64,28 +64,20 @@ export default function HomeScreen() {
           paddingHorizontal: RunItSpacing.xs,
         }}
       >
-        <Text style={{ fontSize: 56, marginBottom: RunItSpacing.sm }}>🏀</Text>
-        <Text style={[RunItTypography.hero, { textAlign: "center" }]}>RunIt</Text>
-        <Text
-          style={{
-            ...RunItTypography.subtitle,
-            marginTop: RunItSpacing.md,
-            textAlign: "center",
-            fontWeight: "600",
-            color: RunItColors.textSecondary,
-          }}
-        >
-          Find pickup runs at courts near you
+        <Text style={[RunItTypography.brand, { textAlign: "center" }]}>
+          UP Next
         </Text>
         <Text
           style={{
-            ...RunItTypography.body,
-            marginTop: RunItSpacing.sm,
+            ...RunItTypography.subtitle,
+            marginTop: RunItSpacing.lg,
             textAlign: "center",
-            maxWidth: 300,
+            fontWeight: "600",
+            color: RunItColors.textSecondary,
+            fontSize: 17,
           }}
         >
-          See who&apos;s hooping before you leave the house.
+          Find the next run near you
         </Text>
 
         <Pressable
@@ -115,7 +107,7 @@ export default function HomeScreen() {
             maxWidth: 320,
           })}
         >
-          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
+          <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.muted }}>
             Enter City Manually
           </Text>
         </Pressable>

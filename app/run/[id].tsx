@@ -10,8 +10,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/contexts/auth-context";
+import { CopyAddress } from "@/components/copy-address";
+import { CourtHeroImage } from "@/components/court-hero-image";
 import { RunItBadge } from "@/components/run-it-badge";
 import { RunAttendees } from "@/components/run-attendees";
+import { RunActivityMeter } from "@/components/run-activity-meter";
 import { RunRsvpActions } from "@/components/run-rsvp-actions";
 import {
   AuthRequiredError,
@@ -187,41 +190,33 @@ export default function RunDetailScreen() {
   const statusAccent = runPhase === "live" || runPhase === "likely-active";
   const userRsvpStatus = getUserRsvpStatus(run.attendees, user?.id);
   const { going, maybe } = partitionAttendeesByStatus(run.attendees);
+  const court = run.court;
 
   return (
     <View style={{ flex: 1, backgroundColor: RunItColors.background }}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: RunItSpacing.xl,
-          paddingTop: insets.top + RunItSpacing.lg,
-          paddingBottom: Math.max(insets.bottom, 20) + RunItSpacing.xxl,
-        }}
-      >
-        <ScreenBackButton />
+      <ScrollView contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + RunItSpacing.xxl }}>
+        <View style={{ paddingHorizontal: RunItSpacing.xl, paddingTop: insets.top + RunItSpacing.lg }}>
+          <ScreenBackButton />
+        </View>
 
-        <Text style={{ fontSize: 40, marginTop: RunItSpacing.xs }}>🏀</Text>
-        <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.sm }}>
-          Run Details
-        </Text>
+        {court ? (
+          <View style={{ marginTop: RunItSpacing.sm }}>
+            <CourtHeroImage court={court} height={280} rounded={false} />
+          </View>
+        ) : null}
 
-        <View
-          style={
-            statusAccent
-              ? { ...runItCardActive(), marginTop: RunItSpacing.xxl }
-              : { ...runItCard(), marginTop: RunItSpacing.xxl }
-          }
-        >
-          <Text style={RunItTypography.label}>Court</Text>
-          <Text
-            style={{
-              color: RunItColors.text,
-              fontSize: 20,
-              fontWeight: "800",
-              marginTop: 4,
-            }}
-          >
-            {run.court?.name ?? "Unknown court"}
+        <View style={{ paddingHorizontal: RunItSpacing.xl, marginTop: RunItSpacing.lg }}>
+          <Text style={{ ...RunItTypography.label }}>UP Next · Run</Text>
+          <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.sm }}>
+            {court?.name ?? "Pickup run"}
           </Text>
+
+          <CopyAddress
+            address={court?.address}
+            label="Address"
+            showUnavailable
+            buttonLabel="Copy Address"
+          />
 
           <View
             style={{
@@ -247,63 +242,74 @@ export default function RunDetailScreen() {
             />
           </View>
 
-          <Text style={{ ...RunItTypography.label, marginTop: RunItSpacing.lg }}>
-            Run time
-          </Text>
-          <Text
-            style={{
-              color: RunItColors.accent,
-              fontSize: 18,
-              fontWeight: "800",
-              marginTop: 4,
-            }}
+          <View
+            style={
+              statusAccent
+                ? { ...runItCardActive(), marginTop: RunItSpacing.lg }
+                : { ...runItCard(), marginTop: RunItSpacing.lg }
+            }
           >
-            {run.time}
-          </Text>
-        </View>
-
-        <View style={{ ...runItCard(), marginTop: RunItSpacing.lg }}>
-          <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>
-            Who&apos;s Going
-          </Text>
-          <RunAttendees attendees={going} />
-        </View>
-
-        <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
-          <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Maybe</Text>
-          <RunAttendees attendees={maybe} />
-        </View>
-
-        <View style={{ marginTop: RunItSpacing.xl, gap: RunItSpacing.md }}>
-          {runEnded ? (
+            <Text style={RunItTypography.label}>Date & time</Text>
             <Text
               style={{
-                ...RunItTypography.body,
-                textAlign: "center",
-                marginBottom: RunItSpacing.xs,
+                color: RunItColors.accent,
+                fontSize: 22,
+                fontWeight: "900",
+                marginTop: 6,
+                letterSpacing: -0.3,
               }}
             >
-              This run has ended.
+              {run.time}
             </Text>
-          ) : (
-            <RunRsvpActions
-              disabled={runEnded}
-              busy={rsvpBusy}
-              userRsvpStatus={userRsvpStatus}
-              onGoing={() => handleRsvpAction("going")}
-              onMaybe={() => handleRsvpAction("maybe")}
-              onCancel={() => handleRsvpAction("cancel")}
-            />
-          )}
+            <View style={{ marginTop: RunItSpacing.lg }}>
+              <RunActivityMeter
+                goingCount={run.goingCount}
+                maybeCount={run.maybeCount}
+              />
+            </View>
+          </View>
 
-          <Pressable
-            onPress={() => void handleShare()}
-            style={({ pressed }) => runItSecondaryButton(pressed)}
-          >
-            <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.text }}>
-              Share Run
-            </Text>
-          </Pressable>
+          <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
+            <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Going</Text>
+            <RunAttendees attendees={going} />
+          </View>
+
+          <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
+            <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Maybe</Text>
+            <RunAttendees attendees={maybe} />
+          </View>
+
+          <View style={{ marginTop: RunItSpacing.xl, gap: RunItSpacing.md }}>
+            {runEnded ? (
+              <Text
+                style={{
+                  ...RunItTypography.body,
+                  textAlign: "center",
+                  marginBottom: RunItSpacing.xs,
+                }}
+              >
+                This run has ended.
+              </Text>
+            ) : (
+              <RunRsvpActions
+                disabled={runEnded}
+                busy={rsvpBusy}
+                userRsvpStatus={userRsvpStatus}
+                onGoing={() => handleRsvpAction("going")}
+                onMaybe={() => handleRsvpAction("maybe")}
+                onCancel={() => handleRsvpAction("cancel")}
+              />
+            )}
+
+            <Pressable
+              onPress={() => void handleShare()}
+              style={({ pressed }) => runItSecondaryButton(pressed)}
+            >
+              <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.text }}>
+                Share
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </ScrollView>
     </View>

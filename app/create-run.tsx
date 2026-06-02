@@ -10,7 +10,6 @@ import {
   RunItRadius,
   RunItSpacing,
   RunItTypography,
-  runItCard,
   runItCardActive,
   runItPrimaryButton,
 } from "@/constants/runItTheme";
@@ -74,6 +73,7 @@ export default function CreateRunScreen() {
   const maximumDate = useMemo(() => getMaximumDate(), []);
   const [selectedDate, setSelectedDate] = useState<Date>(minimumDate);
   const [saving, setSaving] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(true);
 
   const submitCreateRun = async () => {
     if (!normalizedCourtId) {
@@ -128,7 +128,7 @@ export default function CreateRunScreen() {
         Post a Run
       </Text>
       <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
-        Pick when you&apos;re hitting the court. Runs show up for players nearby.
+        Post a run so nearby hoopers can RSVP.
       </Text>
 
       {!normalizedCourtId ? (
@@ -137,61 +137,62 @@ export default function CreateRunScreen() {
         </Text>
       ) : null}
 
-      <View style={{ ...runItCardActive(), marginTop: RunItSpacing.xxl }}>
+      <Pressable
+        onPress={() => setPickerOpen((v) => !v)}
+        style={({ pressed }) => ({
+          ...runItCardActive({
+            marginTop: RunItSpacing.xxl,
+            opacity: pressed ? 0.92 : 1,
+          }),
+        })}
+      >
         <Text style={RunItTypography.label}>Your run time</Text>
         <Text
           style={{
             color: RunItColors.accent,
-            fontSize: 20,
-            fontWeight: "800",
+            fontSize: 24,
+            fontWeight: "900",
             marginTop: RunItSpacing.sm,
-            lineHeight: 28,
+            lineHeight: 32,
+            letterSpacing: -0.4,
           }}
         >
           {formatRunTimePreview(selectedDate)}
         </Text>
-        <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
-          Scroll to adjust — between 30 min from now and tomorrow 11:30 PM
+        <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
+          Tap to {pickerOpen ? "hide" : "change"} time · 30 min from now through tomorrow 11:30 PM
         </Text>
-      </View>
+      </Pressable>
 
-      <View
-        style={{
-          marginTop: RunItSpacing.lg,
-          borderRadius: RunItRadius.md,
-          borderWidth: 1,
-          borderColor: RunItColors.borderSubtle,
-          backgroundColor: RunItColors.cardElevated,
-          paddingVertical: RunItSpacing.xs,
-          alignItems: "center",
-          overflow: "hidden",
-        }}
-      >
-        <DateTimePicker
-          value={selectedDate}
-          mode="datetime"
-          display="spinner"
-          minimumDate={minimumDate}
-          maximumDate={maximumDate}
-          onChange={(_, date) => {
-            if (date) {
-              setSelectedDate(date);
-            }
+      {pickerOpen ? (
+        <View
+          style={{
+            marginTop: RunItSpacing.lg,
+            borderRadius: RunItRadius.xl,
+            borderWidth: 1,
+            borderColor: RunItColors.border,
+            backgroundColor: RunItColors.surface,
+            paddingVertical: RunItSpacing.xs,
+            alignItems: "center",
+            overflow: "hidden",
           }}
-          themeVariant="dark"
-          textColor={RunItColors.text}
-        />
-      </View>
-
-      <Text
-        style={{
-          ...RunItTypography.body,
-          marginTop: RunItSpacing.lg,
-          textAlign: "center",
-        }}
-      >
-        People nearby will be able to RSVP and see who&apos;s going.
-      </Text>
+        >
+          <DateTimePicker
+            value={selectedDate}
+            mode="datetime"
+            display="spinner"
+            minimumDate={minimumDate}
+            maximumDate={maximumDate}
+            onChange={(_, date) => {
+              if (date) {
+                setSelectedDate(date);
+              }
+            }}
+            themeVariant="dark"
+            textColor={RunItColors.text}
+          />
+        </View>
+      ) : null}
 
       <Pressable
         onPress={() => handleCreateRun()}

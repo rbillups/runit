@@ -1,25 +1,34 @@
 import type { TextStyle, ViewStyle } from "react-native";
 
+/** UP Next design tokens (internal file name unchanged for imports). */
 export const RunItColors = {
-  background: "#0B0B0B",
+  background: "#000000",
+  surface: "#111111",
+  darkCard: "#151515",
+  lightCard: "#FFFFFF",
   card: "#151515",
-  cardElevated: "#171717",
-  cardPressed: "#1F1F1F",
+  cardElevated: "#111111",
+  cardPressed: "#1A1A1A",
   border: "#262626",
-  borderSubtle: "#27272A",
-  borderAccent: "#3F3F46",
+  borderSubtle: "#262626",
+  borderAccent: "#404040",
   text: "#FFFFFF",
-  textSecondary: "#E5E7EB",
+  darkText: "#111111",
+  textSecondary: "#F5F5F5",
   textMuted: "#A3A3A3",
-  textDim: "#6B7280",
+  muted: "#A3A3A3",
+  textDim: "#737373",
   accent: "#F97316",
   accentPressed: "#EA580C",
   accentSoft: "rgba(249, 115, 22, 0.14)",
   accentBorder: "rgba(249, 115, 22, 0.45)",
   live: "#22C55E",
+  success: "#22C55E",
   liveSoft: "rgba(34, 197, 94, 0.14)",
   liveBorder: "rgba(34, 197, 94, 0.4)",
+  warning: "#FACC15",
   error: "#EF4444",
+  danger: "#EF4444",
   errorSoft: "rgba(239, 68, 68, 0.12)",
   disabled: "#3F3F46",
   chip: "#262626",
@@ -39,42 +48,58 @@ export const RunItRadius = {
   sm: 10,
   md: 12,
   lg: 16,
+  xl: 24,
   pill: 999,
 } as const;
 
 export const RunItTypography = {
+  brand: {
+    fontSize: 52,
+    fontWeight: "900",
+    color: RunItColors.text,
+    letterSpacing: -2,
+    lineHeight: 56,
+  } satisfies TextStyle,
+  brandSm: {
+    fontSize: 36,
+    fontWeight: "900",
+    color: RunItColors.text,
+    letterSpacing: -1.2,
+  } satisfies TextStyle,
   hero: {
     fontSize: 44,
-    fontWeight: "800",
+    fontWeight: "900",
     color: RunItColors.text,
-    letterSpacing: -1,
+    letterSpacing: -1.5,
   } satisfies TextStyle,
   title: {
     fontSize: 28,
-    fontWeight: "700",
+    fontWeight: "800",
     color: RunItColors.text,
+    letterSpacing: -0.5,
   } satisfies TextStyle,
   titleSm: {
     fontSize: 22,
-    fontWeight: "700",
+    fontWeight: "800",
     color: RunItColors.text,
+    letterSpacing: -0.3,
   } satisfies TextStyle,
   subtitle: {
     fontSize: 16,
-    color: RunItColors.textMuted,
+    color: RunItColors.muted,
     lineHeight: 24,
   } satisfies TextStyle,
   body: {
     fontSize: 15,
-    color: RunItColors.textMuted,
+    color: RunItColors.muted,
     lineHeight: 22,
   } satisfies TextStyle,
   label: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: RunItColors.textMuted,
+    fontSize: 11,
+    fontWeight: "700",
+    color: RunItColors.muted,
     textTransform: "uppercase",
-    letterSpacing: 0.6,
+    letterSpacing: 1,
   } satisfies TextStyle,
   caption: {
     fontSize: 13,
@@ -82,17 +107,17 @@ export const RunItTypography = {
   } satisfies TextStyle,
   button: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "800",
     color: RunItColors.text,
   } satisfies TextStyle,
   buttonSm: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "700",
     color: RunItColors.text,
   } satisfies TextStyle,
   link: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "700",
     color: RunItColors.accent,
   } satisfies TextStyle,
 } as const;
@@ -112,10 +137,10 @@ export function runItScreenPadding(insets: {
 
 export function runItCard(extra?: ViewStyle): ViewStyle {
   return {
-    backgroundColor: RunItColors.cardElevated,
-    borderRadius: RunItRadius.md,
+    backgroundColor: RunItColors.darkCard,
+    borderRadius: RunItRadius.xl,
     borderWidth: 1,
-    borderColor: RunItColors.borderSubtle,
+    borderColor: RunItColors.border,
     padding: RunItSpacing.lg,
     ...extra,
   };
@@ -124,9 +149,18 @@ export function runItCard(extra?: ViewStyle): ViewStyle {
 export function runItCardActive(extra?: ViewStyle): ViewStyle {
   return runItCard({
     borderColor: RunItColors.accentBorder,
-    backgroundColor: RunItColors.card,
+    backgroundColor: RunItColors.surface,
     ...extra,
   });
+}
+
+export function runItEventCard(extra?: ViewStyle): ViewStyle {
+  return {
+    backgroundColor: RunItColors.lightCard,
+    borderRadius: RunItRadius.xl,
+    overflow: "hidden",
+    ...extra,
+  };
 }
 
 export function runItPrimaryButton(
@@ -139,20 +173,20 @@ export function runItPrimaryButton(
       : pressed
         ? RunItColors.accentPressed
         : RunItColors.accent,
-    paddingVertical: 15,
+    paddingVertical: 16,
     paddingHorizontal: RunItSpacing.xl,
-    borderRadius: RunItRadius.md,
+    borderRadius: RunItRadius.lg,
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 52,
+    minHeight: 54,
   };
 }
 
 export function runItSecondaryButton(pressed: boolean): ViewStyle {
   return {
-    backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.cardElevated,
+    backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.surface,
     paddingVertical: 14,
-    borderRadius: RunItRadius.md,
+    borderRadius: RunItRadius.lg,
     alignItems: "center",
     borderWidth: 1,
     borderColor: RunItColors.borderAccent,
@@ -163,7 +197,7 @@ export function runItGhostButton(pressed: boolean): ViewStyle {
   return {
     paddingVertical: RunItSpacing.md,
     paddingHorizontal: RunItSpacing.lg,
-    borderRadius: RunItRadius.sm,
+    borderRadius: RunItRadius.lg,
     alignItems: "center",
     backgroundColor: pressed ? RunItColors.cardPressed : "transparent",
     borderWidth: 1,
@@ -174,12 +208,12 @@ export function runItGhostButton(pressed: boolean): ViewStyle {
 export function runItInput(extra?: TextStyle): TextStyle {
   return {
     marginTop: RunItSpacing.sm,
-    backgroundColor: RunItColors.cardElevated,
+    backgroundColor: RunItColors.surface,
     borderWidth: 1,
-    borderColor: RunItColors.borderSubtle,
-    borderRadius: RunItRadius.sm,
+    borderColor: RunItColors.border,
+    borderRadius: RunItRadius.md,
     paddingHorizontal: 14,
-    paddingVertical: 13,
+    paddingVertical: 14,
     color: RunItColors.text,
     fontSize: 16,
     ...extra,
@@ -188,14 +222,30 @@ export function runItInput(extra?: TextStyle): TextStyle {
 
 export function runItSearchInput(focused?: boolean): TextStyle {
   return runItInput({
-    marginTop: RunItSpacing.lg,
-    borderColor: focused ? RunItColors.accentBorder : RunItColors.borderSubtle,
+    marginTop: RunItSpacing.md,
+    borderRadius: RunItRadius.lg,
+    backgroundColor: RunItColors.surface,
+    borderColor: focused ? RunItColors.accentBorder : RunItColors.border,
   });
 }
 
 export type RunStatusBadgeVariant = "live" | "active" | "upcoming" | "muted" | "type";
 
-export function runItBadgeStyle(variant: RunStatusBadgeVariant): ViewStyle {
+export function runItBadgeStyle(
+  variant: RunStatusBadgeVariant,
+  onLight?: boolean
+): ViewStyle {
+  if (onLight) {
+    switch (variant) {
+      case "live":
+        return { backgroundColor: "rgba(34,197,94,0.12)", borderColor: "#86EFAC" };
+      case "active":
+      case "upcoming":
+        return { backgroundColor: "rgba(249,115,22,0.12)", borderColor: "#FDBA74" };
+      default:
+        return { backgroundColor: "#F5F5F5", borderColor: "#E5E5E5" };
+    }
+  }
   switch (variant) {
     case "live":
       return {
@@ -209,23 +259,37 @@ export function runItBadgeStyle(variant: RunStatusBadgeVariant): ViewStyle {
       };
     case "upcoming":
       return {
-        backgroundColor: RunItColors.card,
+        backgroundColor: RunItColors.surface,
         borderColor: RunItColors.borderAccent,
       };
     case "type":
       return {
-        backgroundColor: RunItColors.card,
+        backgroundColor: RunItColors.chip,
         borderColor: RunItColors.border,
       };
     default:
       return {
-        backgroundColor: RunItColors.card,
-        borderColor: RunItColors.borderSubtle,
+        backgroundColor: RunItColors.surface,
+        borderColor: RunItColors.border,
       };
   }
 }
 
-export function runItBadgeTextStyle(variant: RunStatusBadgeVariant): TextStyle {
+export function runItBadgeTextStyle(
+  variant: RunStatusBadgeVariant,
+  onLight?: boolean
+): TextStyle {
+  if (onLight) {
+    switch (variant) {
+      case "live":
+        return { color: "#15803D", fontWeight: "700" };
+      case "active":
+      case "upcoming":
+        return { color: "#C2410C", fontWeight: "700" };
+      default:
+        return { color: "#525252", fontWeight: "600" };
+    }
+  }
   switch (variant) {
     case "live":
       return { color: RunItColors.live, fontWeight: "700" };
@@ -233,7 +297,7 @@ export function runItBadgeTextStyle(variant: RunStatusBadgeVariant): TextStyle {
     case "upcoming":
       return { color: RunItColors.accent, fontWeight: "700" };
     default:
-      return { color: RunItColors.textMuted, fontWeight: "600" };
+      return { color: RunItColors.muted, fontWeight: "600" };
   }
 }
 

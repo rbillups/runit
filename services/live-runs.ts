@@ -63,6 +63,9 @@ export type LiveCourt = {
   source?: string | null;
   source_place_id?: string | null;
   verified?: boolean | null;
+  image_url?: string | null;
+  photo_name?: string | null;
+  photo_attributions?: unknown | null;
 };
 
 export type LiveRun = {
@@ -141,6 +144,9 @@ type CourtRow = {
   source?: string | null;
   source_place_id?: string | null;
   verified?: boolean | null;
+  image_url?: string | null;
+  photo_name?: string | null;
+  photo_attributions?: unknown | null;
 };
 
 function mapCourtRow(row: CourtRow): LiveCourt {
@@ -158,6 +164,9 @@ function mapCourtRow(row: CourtRow): LiveCourt {
     source: row.source ?? null,
     source_place_id: row.source_place_id ?? null,
     verified: row.verified ?? null,
+    image_url: row.image_url ?? null,
+    photo_name: row.photo_name ?? null,
+    photo_attributions: row.photo_attributions ?? null,
   };
 }
 
@@ -278,7 +287,7 @@ export async function getCourts(): Promise<LiveCourt[]> {
   const { data, error } = await supabase
     .from("courts")
     .select(
-      "id,name,latitude,longitude,type,address,source,source_place_id,verified"
+      "id,name,latitude,longitude,type,address,source,source_place_id,verified,image_url,photo_name,photo_attributions"
     )
     .order("name");
 
@@ -594,7 +603,7 @@ export async function getRunById(runId: string): Promise<RunDetail | null> {
   const { data: courtRow, error: courtError } = await supabase
     .from("courts")
     .select(
-      "id,name,latitude,longitude,type,address,source,source_place_id,verified"
+      "id,name,latitude,longitude,type,address,source,source_place_id,verified,image_url,photo_name,photo_attributions"
     )
     .eq("id", row.court_id)
     .maybeSingle();

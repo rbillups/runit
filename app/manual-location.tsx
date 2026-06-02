@@ -78,7 +78,7 @@ export default function ManualLocationScreen() {
         <ScreenBackButton />
 
         <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.lg }}>
-          Enter your city
+          Where are you hooping?
         </Text>
         <Text style={{ ...RunItTypography.subtitle, marginTop: RunItSpacing.sm }}>
           We&apos;ll find basketball courts and runs near you.
@@ -102,12 +102,9 @@ export default function ManualLocationScreen() {
             style={runItInput({
               borderColor: errorMessage
                 ? "rgba(239, 68, 68, 0.5)"
-                : RunItColors.borderSubtle,
+                : RunItColors.border,
             })}
           />
-          <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
-            Try: Atlanta, GA or 90210
-          </Text>
         </View>
 
         {errorMessage ? (
@@ -115,7 +112,7 @@ export default function ManualLocationScreen() {
             style={{
               marginTop: RunItSpacing.lg,
               padding: RunItSpacing.md,
-              borderRadius: 10,
+              borderRadius: 12,
               backgroundColor: RunItColors.errorSoft,
               borderWidth: 1,
               borderColor: "rgba(239, 68, 68, 0.35)",
@@ -138,7 +135,7 @@ export default function ManualLocationScreen() {
           {loading ? (
             <ActivityIndicator color={RunItColors.text} />
           ) : (
-            <Text style={RunItTypography.button}>Find Courts</Text>
+            <Text style={RunItTypography.button}>Find Runs</Text>
           )}
         </Pressable>
       </View>

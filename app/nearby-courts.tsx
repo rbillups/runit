@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -10,13 +10,15 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { RunItBadge } from "@/components/run-it-badge";
+import {
+  CourtEventCard,
+  type CourtEventCardData,
+} from "@/components/court-event-card";
+import { ScreenBackButton } from "@/components/screen-back-button";
 import {
   RunItColors,
   RunItSpacing,
   RunItTypography,
-  getCourtListBadgeVariant,
-  runItCard,
   runItSearchInput,
   runItSecondaryButton,
 } from "@/constants/runItTheme";
@@ -25,21 +27,11 @@ import {
   getRunsForCourt,
   subscribeToRsvps,
   subscribeToRuns,
-  type LiveCourt,
 } from "@/services/live-runs";
 import { getDistanceMiles } from "@/utils/distance";
-import { ScreenBackButton } from "@/components/screen-back-button";
-import { formatRsvpCounts } from "@/services/live-runs";
-import { getCourtRunSummaryLabel } from "@/utils/run-visibility";
+import { getCourtRunSummaryLabel, partitionVisibleRuns } from "@/utils/run-visibility";
 
-type NearbyCourtRow = LiveCourt & {
-  playersGoing: number;
-  maybeGoing: number;
-  nextRunTime: string | null;
-  distanceMiles: number;
-};
-
-function sortByDistance(a: NearbyCourtRow, b: NearbyCourtRow): number {
+function sortByDistance(a: CourtEventCardData, b: CourtEventCardData): number {
   const da = Number.isFinite(a.distanceMiles)
     ? a.distanceMiles
     : Number.POSITIVE_INFINITY;
@@ -49,7 +41,7 @@ function sortByDistance(a: NearbyCourtRow, b: NearbyCourtRow): number {
   return da - db;
 }
 
-function matchesCourtSearch(court: NearbyCourtRow, query: string): boolean {
+function matchesCourtSearch(court: CourtEventCardData, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) {
     return true;
@@ -61,15 +53,7 @@ function matchesCourtSearch(court: NearbyCourtRow, query: string): boolean {
   return haystack.includes(q);
 }
 
-function getRunStatusLabel(nextRunTime: string | null): string {
-  if (!nextRunTime) {
-    return "No runs yet";
-  }
-  return nextRunTime;
-}
-
 export default function NearbyCourtsScreen() {
-  const router = useRouter();
   const { latitude, longitude, locationLabel } = useLocalSearchParams<{
     latitude?: string;
     longitude?: string;
@@ -84,7 +68,7 @@ export default function NearbyCourtsScreen() {
         : undefined;
   const insets = useSafeAreaInsets();
   const bottomPad = Math.max(insets.bottom, 16) + 24;
-  const [courts, setCourts] = useState<NearbyCourtRow[]>([]);
+  const [courts, setCourts] = useState<CourtEventCardData[]>([]);
   const [sortCenter, setSortCenter] = useState<{
     lat: number;
     lon: number;
@@ -116,17 +100,20 @@ export default function NearbyCourtsScreen() {
 
     const base = await discoverCourts(refLat, refLon);
 
-    const enriched: NearbyCourtRow[] = await Promise.all(
+    const enriched: CourtEventCardData[] = await Promise.all(
       base.map(async (court) => {
         const runs = await getRunsForCourt(court.id);
         const playersGoing = runs.reduce((sum, run) => sum + run.goingCount, 0);
         const maybeGoing = runs.reduce((sum, run) => sum + run.maybeCount, 0);
         const nextRunTime = getCourtRunSummaryLabel(runs);
+        const { upcoming, active } = partitionVisibleRuns(runs);
+        const primaryRun = active[0] ?? upcoming[0] ?? null;
         return {
           ...court,
           playersGoing,
           maybeGoing,
           nextRunTime,
+          primaryRunId: primaryRun?.id ?? null,
           distanceMiles: getDistanceMiles(
             refLat,
             refLon,
@@ -190,93 +177,15 @@ export default function NearbyCourtsScreen() {
     }
   };
 
-  const renderItem: ListRenderItem<NearbyCourtRow> = ({ item }) => {
-    const statusVariant = getCourtListBadgeVariant(item.nextRunTime);
-    const isHot =
-      item.nextRunTime === "Live now" || item.nextRunTime === "Likely active";
+  const sortLat = sortCenter?.lat ?? 40.7128;
+  const sortLon = sortCenter?.lon ?? -74.006;
 
-    return (
-      <Pressable
-        onPress={() =>
-          router.push({
-            pathname: "/court/[id]",
-            params: {
-              id: item.id,
-              latitude: String(sortCenter?.lat ?? item.latitude),
-              longitude: String(sortCenter?.lon ?? item.longitude),
-            },
-          })
-        }
-        style={({ pressed }) => ({
-          ...runItCard({
-            marginBottom: RunItSpacing.md,
-            borderColor: isHot ? RunItColors.accentBorder : RunItColors.borderSubtle,
-            backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.cardElevated,
-          }),
-        })}
-      >
-        <Text
-          style={{
-            color: RunItColors.text,
-            fontSize: 19,
-            fontWeight: "800",
-            letterSpacing: -0.3,
-          }}
-        >
-          {item.name}
-        </Text>
-
-        {item.address ? (
-          <Text
-            style={{ color: RunItColors.textMuted, fontSize: 13, marginTop: 6, lineHeight: 18 }}
-            numberOfLines={2}
-          >
-            {item.address}
-          </Text>
-        ) : null}
-
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: RunItSpacing.sm,
-            marginTop: RunItSpacing.md,
-          }}
-        >
-          <RunItBadge
-            label={`${item.distanceMiles.toFixed(1)} mi`}
-            variant="type"
-          />
-          <RunItBadge label={item.type} variant="type" />
-          <RunItBadge
-            label={getRunStatusLabel(item.nextRunTime)}
-            variant={statusVariant}
-          />
-        </View>
-
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginTop: RunItSpacing.md,
-            paddingTop: RunItSpacing.md,
-            borderTopWidth: 1,
-            borderTopColor: RunItColors.border,
-          }}
-        >
-          <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
-            {item.playersGoing > 0 || item.maybeGoing > 0
-              ? formatRsvpCounts(item.playersGoing, item.maybeGoing)
-              : "No RSVPs yet"}
-          </Text>
-        </View>
-      </Pressable>
-    );
-  };
+  const renderItem: ListRenderItem<CourtEventCardData> = ({ item }) => (
+    <CourtEventCard court={item} sortLat={sortLat} sortLon={sortLon} />
+  );
 
   const listEmpty = loading ? (
     <View style={{ alignItems: "center", paddingVertical: 56 }}>
-      <Text style={{ fontSize: 36, marginBottom: RunItSpacing.md }}>🏀</Text>
       <ActivityIndicator color={RunItColors.accent} size="large" />
       <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.lg }}>
         Finding courts near you…
@@ -284,7 +193,6 @@ export default function NearbyCourtsScreen() {
     </View>
   ) : courts.length === 0 ? (
     <View style={{ paddingVertical: 40, alignItems: "center", paddingHorizontal: 12 }}>
-      <Text style={{ fontSize: 40, marginBottom: RunItSpacing.md }}>🏟️</Text>
       <Text style={{ ...RunItTypography.titleSm, textAlign: "center" }}>
         No courts found yet
       </Text>
@@ -338,32 +246,33 @@ export default function NearbyCourtsScreen() {
         ListEmptyComponent={listEmpty}
         contentContainerStyle={{
           flexGrow: 1,
-          paddingHorizontal: RunItSpacing.xl,
+          paddingHorizontal: RunItSpacing.lg,
           paddingTop: insets.top + RunItSpacing.lg,
           paddingBottom: bottomPad,
         }}
         ListHeaderComponent={
-          <View style={{ marginBottom: RunItSpacing.xl }}>
+          <View style={{ marginBottom: RunItSpacing.lg }}>
             <ScreenBackButton />
-            <Text style={{ ...RunItTypography.title, marginTop: RunItSpacing.xs }}>
-              Nearby Courts
+            <Text
+              style={{
+                ...RunItTypography.brandSm,
+                marginTop: RunItSpacing.sm,
+              }}
+            >
+              UP Next
+            </Text>
+            <Text style={{ ...RunItTypography.label, marginTop: RunItSpacing.lg }}>
+              This Week Near Me
             </Text>
             {locationLabelStr ? (
-              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.sm }}>
-                Showing courts near{" "}
-                <Text style={{ color: RunItColors.accent, fontWeight: "700" }}>
-                  {locationLabelStr}
-                </Text>
+              <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.xs }}>
+                Near {locationLabelStr}
               </Text>
-            ) : (
-              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.sm }}>
-                Pick a court to see runs and RSVP.
-              </Text>
-            )}
+            ) : null}
             <TextInput
               value={searchQuery}
               onChangeText={setSearchQuery}
-              placeholder="Search by name or address"
+              placeholder="Search courts"
               placeholderTextColor={RunItColors.textDim}
               autoCapitalize="none"
               autoCorrect={false}
@@ -371,26 +280,9 @@ export default function NearbyCourtsScreen() {
               style={runItSearchInput(showSearchEmpty)}
             />
             {showSearchEmpty ? (
-              <View
-                style={{
-                  ...runItCard(),
-                  marginTop: RunItSpacing.md,
-                  borderColor: RunItColors.accentBorder,
-                }}
-              >
-                <Text style={{ color: RunItColors.text, fontSize: 15, fontWeight: "700" }}>
-                  No matching courts
-                </Text>
-                <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.xs }}>
-                  Try a different search or clear the filter.
-                </Text>
-                <Pressable
-                  onPress={() => setSearchQuery("")}
-                  style={{ marginTop: RunItSpacing.md, alignSelf: "flex-start" }}
-                >
-                  <Text style={RunItTypography.link}>Clear search</Text>
-                </Pressable>
-              </View>
+              <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
+                No results for &quot;{trimmedSearch}&quot;
+              </Text>
             ) : null}
             {!loading && courts.length > 0 && trimmedSearch.length === 0 ? (
               <Text style={{ ...RunItTypography.caption, marginTop: RunItSpacing.sm }}>
