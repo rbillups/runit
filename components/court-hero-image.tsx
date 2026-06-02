@@ -1,38 +1,45 @@
 import { Image } from "expo-image";
+import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { RunItColors, RunItRadius } from "@/constants/runItTheme";
 import type { LiveCourt } from "@/services/live-runs";
+import { supabaseAnonKey, supabaseUrl } from "@/services/supabase";
 
 type CourtHeroImageProps = {
-  court: Pick<LiveCourt, "name" | "type" | "image_url">;
+  court: Pick<LiveCourt, "name" | "type" | "image_url" | "photo_name">;
   height?: number;
   rounded?: boolean;
 };
 
-export function CourtHeroImage({
-  court,
-  height = 220,
-  rounded = true,
-}: CourtHeroImageProps) {
-  const uri = court.image_url?.trim();
-  const radius = rounded ? RunItRadius.xl : 0;
-
-  if (uri) {
-    return (
-      <Image
-        source={{ uri }}
-        style={{
-          width: "100%",
-          height,
-          borderRadius: radius,
-          backgroundColor: RunItColors.darkCard,
-        }}
-        contentFit="cover"
-        transition={200}
-      />
-    );
+function resolveCourtImageUrl(
+  court: Pick<LiveCourt, "image_url" | "photo_name">
+): { uri: string; viaPhotoProxy: boolean } | null {
+  const photoName = court.photo_name?.trim();
+  if (photoName && supabaseUrl) {
+    const base = supabaseUrl.replace(/\/$/, "");
+    return {
+      uri: `${base}/functions/v1/place-photo?photoName=${encodeURIComponent(photoName)}`,
+      viaPhotoProxy: true,
+    };
   }
 
+  const imageUrl = court.image_url?.trim();
+  if (imageUrl) {
+    return { uri: imageUrl, viaPhotoProxy: false };
+  }
+
+  return null;
+}
+
+function CourtHeroPlaceholder({
+  court,
+  height,
+  radius,
+}: {
+  court: Pick<LiveCourt, "name" | "type">;
+  height: number;
+  radius: number;
+}) {
   return (
     <View
       style={{
@@ -115,5 +122,57 @@ export function CourtHeroImage({
         </View>
       </View>
     </View>
+  );
+}
+
+export function CourtHeroImage({
+  court,
+  height = 220,
+  rounded = true,
+}: CourtHeroImageProps) {
+  const radius = rounded ? RunItRadius.xl : 0;
+  const imageSource = useMemo(() => resolveCourtImageUrl(court), [court]);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [court.photo_name, court.image_url]);
+
+  if (imageSource && !imageFailed) {
+    const { uri, viaPhotoProxy } = imageSource;
+    return (
+      <Image
+        source={{
+          uri,
+          ...(viaPhotoProxy && supabaseAnonKey
+            ? {
+                headers: {
+                  Authorization: `Bearer ${supabaseAnonKey}`,
+                  apikey: supabaseAnonKey,
+                },
+              }
+            : {}),
+        }}
+        style={{
+          width: "100%",
+          height,
+          borderRadius: radius,
+          backgroundColor: RunItColors.darkCard,
+        }}
+        contentFit="cover"
+        transition={200}
+        onLoad={() => {
+          console.log("Court image loaded", uri);
+        }}
+        onError={(error) => {
+          console.warn("Court image failed", uri, error);
+          setImageFailed(true);
+        }}
+      />
+    );
+  }
+
+  return (
+    <CourtHeroPlaceholder court={court} height={height} radius={radius} />
   );
 }
