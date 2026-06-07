@@ -13,7 +13,8 @@ import {
   runItCardActive,
   runItPrimaryButton,
 } from "@/constants/runItTheme";
-import { AuthRequiredError, createRun, DuplicateRunError } from "@/services/live-runs";
+import { AuthRequiredError, createRun, DuplicateRunError, getCourts } from "@/services/live-runs";
+import { shareRun } from "@/utils/run-share";
 
 function getMinimumDate(): Date {
   const now = new Date();
@@ -75,6 +76,20 @@ export default function CreateRunScreen() {
   const [saving, setSaving] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(true);
 
+  const navigateToCourt = () => {
+    if (!normalizedCourtId) {
+      return;
+    }
+    router.replace({
+      pathname: "/court/[id]",
+      params: {
+        id: normalizedCourtId,
+        ...(latitude ? { latitude: String(latitude) } : {}),
+        ...(longitude ? { longitude: String(longitude) } : {}),
+      },
+    });
+  };
+
   const submitCreateRun = async () => {
     if (!normalizedCourtId) {
       return;
@@ -82,15 +97,30 @@ export default function CreateRunScreen() {
 
     setSaving(true);
     try {
-      await createRun(normalizedCourtId, selectedDate.toISOString());
-      router.replace({
-        pathname: "/court/[id]",
-        params: {
-          id: normalizedCourtId,
-          ...(latitude ? { latitude: String(latitude) } : {}),
-          ...(longitude ? { longitude: String(longitude) } : {}),
-        },
-      });
+      const runId = await createRun(normalizedCourtId, selectedDate.toISOString());
+      const courts = await getCourts();
+      const court = courts.find((c) => c.id === normalizedCourtId);
+      const courtName = court?.name ?? "this court";
+      const timeLabel = formatRunTimePreview(selectedDate);
+
+      if (runId) {
+        Alert.alert("Run posted. Invite hoopers.", undefined, [
+          {
+            text: "Share Run",
+            onPress: () => {
+              void shareRun(runId, courtName, timeLabel);
+              navigateToCourt();
+            },
+          },
+          {
+            text: "Done",
+            onPress: navigateToCourt,
+          },
+        ]);
+        return;
+      }
+
+      navigateToCourt();
     } catch (e) {
       if (e instanceof AuthRequiredError) {
         await refreshProfile();

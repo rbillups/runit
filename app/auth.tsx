@@ -27,6 +27,7 @@ import {
   getAuthSession,
   getAuthErrorMessage,
   getCurrentProfile,
+  deleteAccount,
   signIn,
   signOut,
   signUp,
@@ -36,6 +37,12 @@ import {
   LocationUnavailableError,
   requestGpsCoords,
 } from "@/services/location";
+import { OpenLinkButton } from "@/components/open-link-button";
+import {
+  PRIVACY_POLICY_URL,
+  SUPPORT_URL,
+  TERMS_OF_USE_URL,
+} from "@/constants/appLinks";
 
 type AuthMode = "signin" | "signup";
 type AuthScreenState = "form" | "confirm-email";
@@ -140,6 +147,46 @@ export default function AuthScreen() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      "Delete account?",
+      "This permanently deletes your UP Next account and profile. Your posted runs and RSVPs will be removed. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete Account",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              setBusy(true);
+              setErrorMessage(null);
+              try {
+                const result = await deleteAccount();
+                if (result.status === "deleted") {
+                  router.replace("/(tabs)");
+                  Alert.alert(
+                    "Account deleted",
+                    "Your account has been removed."
+                  );
+                  return;
+                }
+                router.replace("/(tabs)");
+                Alert.alert(
+                  "Deletion requested",
+                  "We received your account deletion request and will finish removing your data shortly."
+                );
+              } catch (e) {
+                setErrorMessage(getAuthErrorMessage(e));
+              } finally {
+                setBusy(false);
+              }
+            })();
+          },
+        },
+      ]
+    );
   };
 
   const handleUpdateLocation = async () => {
@@ -257,6 +304,45 @@ export default function AuthScreen() {
         </Pressable>
 
         <Pressable
+          onPress={() => router.push("/manual-location")}
+          disabled={locationBusy || busy}
+          style={{ marginTop: RunItSpacing.md, alignItems: "center" }}
+        >
+          <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
+            Enter city manually
+          </Text>
+        </Pressable>
+
+        <Text
+          style={{
+            ...RunItTypography.titleSm,
+            fontSize: 18,
+            marginTop: RunItSpacing.xxxl,
+          }}
+        >
+          Legal & support
+        </Text>
+        <View style={{ ...runItCard(), marginTop: RunItSpacing.lg }}>
+          <OpenLinkButton label="Privacy Policy" url={PRIVACY_POLICY_URL} />
+          <View
+            style={{
+              height: 1,
+              backgroundColor: RunItColors.border,
+              marginVertical: RunItSpacing.xs,
+            }}
+          />
+          <OpenLinkButton label="Terms of Use" url={TERMS_OF_USE_URL} />
+          <View
+            style={{
+              height: 1,
+              backgroundColor: RunItColors.border,
+              marginVertical: RunItSpacing.xs,
+            }}
+          />
+          <OpenLinkButton label="Support" url={SUPPORT_URL} />
+        </View>
+
+        <Pressable
           onPress={() => void handleSignOut()}
           disabled={busy}
           style={({ pressed }) => ({
@@ -265,10 +351,20 @@ export default function AuthScreen() {
           })}
         >
           {busy ? (
-            <ActivityIndicator color={RunItColors.text} />
+            <ActivityIndicator color={RunItColors.textOnPrimary} />
           ) : (
             <Text style={RunItTypography.button}>Sign Out</Text>
           )}
+        </Pressable>
+
+        <Pressable
+          onPress={handleDeleteAccount}
+          disabled={busy}
+          style={{ marginTop: RunItSpacing.lg, alignItems: "center" }}
+        >
+          <Text style={{ color: RunItColors.error, fontSize: 15, fontWeight: "600" }}>
+            Delete Account
+          </Text>
         </Pressable>
 
         <Pressable onPress={() => router.back()} style={{ marginTop: RunItSpacing.lg }}>

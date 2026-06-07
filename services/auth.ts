@@ -251,3 +251,53 @@ export async function signOut(): Promise<void> {
     throw new Error(getAuthErrorMessage(error));
   }
 }
+
+export type DeleteAccountResult =
+  | { status: "deleted" }
+  | { status: "requested" };
+
+/**
+ * Deletes the signed-in account via the delete-account edge function when deployed.
+ * Falls back to recording a deletion request if the function is unavailable.
+ */
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  const user = await getCurrentUser();
+  if (!user) {
+    throw new AuthRequiredError();
+  }
+
+  const { data, error } = await supabase.functions.invoke("delete-account", {
+    method: "POST",
+  });
+
+  if (!error && data && typeof data === "object" && "deleted" in data && data.deleted) {
+    try {
+      await signOut();
+    } catch {
+      // User may already be deleted server-side.
+    }
+    return { status: "deleted" };
+  }
+
+  if (error) {
+    console.warn("deleteAccount edge function:", error.message);
+  }
+
+  const { error: requestError } = await supabase
+    .from("account_deletion_requests")
+    .insert({
+      user_id: user.id,
+      email: user.email ?? null,
+      status: "pending",
+    });
+
+  if (requestError && requestError.code !== "23505") {
+    console.error("deleteAccount request fallback", requestError.message);
+    throw new Error(
+      "Could not delete your account right now. Please contact support."
+    );
+  }
+
+  await signOut();
+  return { status: "requested" };
+}

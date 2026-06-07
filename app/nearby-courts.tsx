@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,6 +19,7 @@ import {
   RunItColors,
   RunItSpacing,
   RunItTypography,
+  runItPrimaryButton,
   runItSearchInput,
   runItSecondaryButton,
 } from "@/constants/runItTheme";
@@ -54,6 +55,7 @@ function matchesCourtSearch(court: CourtEventCardData, query: string): boolean {
 }
 
 export default function NearbyCourtsScreen() {
+  const router = useRouter();
   const { latitude, longitude, locationLabel } = useLocalSearchParams<{
     latitude?: string;
     longitude?: string;
@@ -194,17 +196,18 @@ export default function NearbyCourtsScreen() {
   ) : courts.length === 0 ? (
     <View style={{ paddingVertical: 40, alignItems: "center", paddingHorizontal: 12 }}>
       <Text style={{ ...RunItTypography.titleSm, textAlign: "center" }}>
-        No courts found yet
+        No courts found. Try another location.
       </Text>
-      <Text
-        style={{
-          ...RunItTypography.body,
-          marginTop: RunItSpacing.sm,
-          textAlign: "center",
-        }}
+      <Pressable
+        onPress={() => router.push("/manual-location")}
+        style={({ pressed }) => ({
+          ...runItPrimaryButton(pressed),
+          marginTop: RunItSpacing.xl,
+          paddingHorizontal: RunItSpacing.xl,
+        })}
       >
-        Try another city or check back later as more courts are added.
-      </Text>
+        <Text style={RunItTypography.button}>Enter City Manually</Text>
+      </Pressable>
     </View>
   ) : (
     <View style={{ paddingVertical: 32, paddingHorizontal: 8, alignItems: "center" }}>

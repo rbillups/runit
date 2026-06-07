@@ -279,6 +279,24 @@ export default function CourtDetailScreen() {
     await shareRun(run.id, court.name, run.time);
   };
 
+  const handleImHere = () => {
+    if (!court) {
+      return;
+    }
+    router.push({
+      pathname: "/check-in/[courtId]",
+      params: {
+        courtId: court.id,
+        ...(hasUserCoords
+          ? {
+              latitude: String(userLat),
+              longitude: String(userLon),
+            }
+          : {}),
+      },
+    });
+  };
+
   const handleStartRun = () => {
     if (!court) {
       return;
@@ -426,11 +444,17 @@ export default function CourtDetailScreen() {
             <View style={runItCard()}>
               <Text style={{ fontSize: 28, marginBottom: RunItSpacing.sm }}>🏀</Text>
               <Text style={{ color: RunItColors.text, fontWeight: "700", fontSize: 16 }}>
-                No runs posted yet
+                No runs yet. Be the first to start one.
               </Text>
-              <Text style={{ ...RunItTypography.body, marginTop: RunItSpacing.xs }}>
-                Be the first — start a run below.
-              </Text>
+              <Pressable
+                onPress={handleStartRun}
+                style={({ pressed }) => ({
+                  ...runItPrimaryButton(pressed),
+                  marginTop: RunItSpacing.lg,
+                })}
+              >
+                <Text style={RunItTypography.button}>Start a Run</Text>
+              </Pressable>
             </View>
           ) : null}
 
@@ -476,8 +500,15 @@ export default function CourtDetailScreen() {
           borderTopWidth: 1,
           borderTopColor: RunItColors.border,
           backgroundColor: RunItColors.background,
+          gap: RunItSpacing.sm,
         }}
       >
+        <Pressable
+          onPress={handleImHere}
+          style={({ pressed }) => runItSecondaryButton(pressed)}
+        >
+          <Text style={RunItTypography.buttonSm}>I&apos;m Here</Text>
+        </Pressable>
         <Pressable
           onPress={handleStartRun}
           style={({ pressed }) => runItPrimaryButton(pressed)}

@@ -44,6 +44,8 @@ import {
   runItSecondaryButton,
 } from "@/constants/runItTheme";
 import { shareRun } from "@/utils/run-share";
+import { ReportModal } from "@/components/report-modal";
+import type { RunAttendee } from "@/services/live-runs";
 
 export default function RunDetailScreen() {
   const router = useRouter();
@@ -56,6 +58,8 @@ export default function RunDetailScreen() {
   const [run, setRun] = useState<RunDetail | null>(null);
   const [ready, setReady] = useState(false);
   const [rsvpBusy, setRsvpBusy] = useState(false);
+  const [reportVisible, setReportVisible] = useState(false);
+  const [reportUserId, setReportUserId] = useState<string | undefined>();
 
   const refreshRun = useCallback(async () => {
     if (!runId) {
@@ -132,6 +136,22 @@ export default function RunDetailScreen() {
       return;
     }
     await shareRun(run.id, run.court.name, run.time);
+  };
+
+  const openReportRun = () => {
+    setReportUserId(undefined);
+    setReportVisible(true);
+  };
+
+  const openReportUser = (attendee: RunAttendee) => {
+    setReportUserId(attendee.userId);
+    setReportVisible(true);
+  };
+
+  const handleReportSubmitted = () => {
+    setReportVisible(false);
+    setReportUserId(undefined);
+    Alert.alert("Report submitted", "Thanks for helping keep UP Next safe.");
   };
 
   if (!runId) {
@@ -275,12 +295,22 @@ export default function RunDetailScreen() {
 
           <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
             <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Going</Text>
-            <RunAttendees attendees={going} />
+            <RunAttendees
+              attendees={going}
+              reportable
+              currentUserId={user?.id}
+              onReportUser={openReportUser}
+            />
           </View>
 
           <View style={{ ...runItCard(), marginTop: RunItSpacing.md }}>
             <Text style={{ ...RunItTypography.titleSm, fontSize: 18 }}>Maybe</Text>
-            <RunAttendees attendees={maybe} />
+            <RunAttendees
+              attendees={maybe}
+              reportable
+              currentUserId={user?.id}
+              onReportUser={openReportUser}
+            />
           </View>
 
           <View style={{ marginTop: RunItSpacing.xl, gap: RunItSpacing.md }}>
@@ -313,9 +343,39 @@ export default function RunDetailScreen() {
                 Share
               </Text>
             </Pressable>
+
+            <Pressable
+              onPress={openReportRun}
+              style={({ pressed }) => ({
+                ...runItSecondaryButton(pressed),
+                borderColor: RunItColors.border,
+              })}
+            >
+              <Text style={{ ...RunItTypography.buttonSm, color: RunItColors.textMuted }}>
+                Report Run
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
+
+      <ReportModal
+        visible={reportVisible}
+        title={reportUserId ? "Report user" : "Report run"}
+        subtitle={
+          reportUserId
+            ? "Tell us what happened. We review reports to keep the community safe."
+            : "Flag spam, unsafe behavior, or wrong information about this run."
+        }
+        runId={reportUserId ? undefined : run.id}
+        reportedUserId={reportUserId}
+        onClose={() => {
+          setReportVisible(false);
+          setReportUserId(undefined);
+        }}
+        onSubmitted={handleReportSubmitted}
+        requireAuth={requireAuth}
+      />
     </View>
   );
 }

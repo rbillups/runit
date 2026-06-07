@@ -25,6 +25,7 @@ export default function RootLayout() {
           <Stack.Screen name="manual-location" />
           <Stack.Screen name="create-run" />
           <Stack.Screen name="court/[id]" />
+          <Stack.Screen name="check-in/[courtId]" />
           <Stack.Screen
             name="auth"
             options={{ presentation: 'modal', headerShown: false }}

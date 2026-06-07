@@ -1,4 +1,4 @@
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import {
   RunItColors,
   RunItRadius,
@@ -16,9 +16,22 @@ type RunAttendeesProps = {
   compact?: boolean;
   grouped?: boolean;
   label?: string;
+  reportable?: boolean;
+  currentUserId?: string | null;
+  onReportUser?: (attendee: RunAttendee) => void;
 };
 
-function AttendeeChips({ list }: { list: RunAttendee[] }) {
+function AttendeeChips({
+  list,
+  reportable,
+  currentUserId,
+  onReportUser,
+}: {
+  list: RunAttendee[];
+  reportable?: boolean;
+  currentUserId?: string | null;
+  onReportUser?: (attendee: RunAttendee) => void;
+}) {
   if (list.length === 0) {
     return null;
   }
@@ -29,17 +42,41 @@ function AttendeeChips({ list }: { list: RunAttendee[] }) {
         <View
           key={attendee.userId}
           style={{
-            backgroundColor: RunItColors.chip,
-            borderRadius: RunItRadius.pill,
-            paddingVertical: 6,
-            paddingHorizontal: 12,
-            borderWidth: 1,
-            borderColor: RunItColors.borderAccent,
+            flexDirection: "row",
+            alignItems: "center",
+            gap: RunItSpacing.sm,
+            flexWrap: "wrap",
           }}
         >
-          <Text style={{ color: RunItColors.text, fontSize: 13, fontWeight: "700" }}>
-            {getAttendeeDisplayName(attendee.username)}
-          </Text>
+          <View
+            style={{
+              backgroundColor: RunItColors.chip,
+              borderRadius: RunItRadius.pill,
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderWidth: 1,
+              borderColor: RunItColors.borderAccent,
+            }}
+          >
+            <Text style={{ color: RunItColors.text, fontSize: 13, fontWeight: "700" }}>
+              {getAttendeeDisplayName(attendee.username)}
+            </Text>
+          </View>
+          {reportable &&
+          onReportUser &&
+          attendee.userId !== currentUserId ? (
+            <Pressable onPress={() => onReportUser(attendee)} hitSlop={8}>
+              <Text
+                style={{
+                  color: RunItColors.textMuted,
+                  fontSize: 12,
+                  fontWeight: "600",
+                }}
+              >
+                Report
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ))}
     </View>
@@ -77,6 +114,9 @@ export function RunAttendees({
   compact,
   grouped,
   label,
+  reportable,
+  currentUserId,
+  onReportUser,
 }: RunAttendeesProps) {
   if (attendees.length === 0) {
     return (
@@ -140,7 +180,12 @@ export function RunAttendees({
                 Going
               </Text>
             ) : null}
-            <AttendeeChips list={going} />
+            <AttendeeChips
+              list={going}
+              reportable={reportable}
+              currentUserId={currentUserId}
+              onReportUser={onReportUser}
+            />
           </View>
         ) : null}
         {maybe.length > 0 ? (
@@ -148,7 +193,12 @@ export function RunAttendees({
             <Text style={{ ...RunItTypography.label, marginBottom: RunItSpacing.sm }}>
               Maybe
             </Text>
-            <AttendeeChips list={maybe} />
+            <AttendeeChips
+              list={maybe}
+              reportable={reportable}
+              currentUserId={currentUserId}
+              onReportUser={onReportUser}
+            />
           </View>
         ) : null}
       </View>
@@ -162,7 +212,12 @@ export function RunAttendees({
           {label}
         </Text>
       ) : null}
-      <AttendeeChips list={attendees} />
+      <AttendeeChips
+        list={attendees}
+        reportable={reportable}
+        currentUserId={currentUserId}
+        onReportUser={onReportUser}
+      />
     </View>
   );
 }
