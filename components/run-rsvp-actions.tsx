@@ -40,10 +40,15 @@ export function RunRsvpActions({
             minHeight: 44,
             opacity: userRsvpStatus === "going" ? 1 : locked ? 0.5 : 0.95,
             borderWidth: userRsvpStatus === "going" ? 2 : 0,
-            borderColor: RunItColors.text,
+            borderColor: userRsvpStatus === "going" ? RunItColors.textOnPrimary : "transparent",
           })}
         >
-          <Text style={RunItTypography.buttonSm}>
+          <Text
+            style={{
+              ...RunItTypography.buttonSm,
+              color: RunItColors.textOnPrimary,
+            }}
+          >
             {busy ? "Saving…" : userRsvpStatus === "going" ? "Going ✓" : "Going"}
           </Text>
         </Pressable>

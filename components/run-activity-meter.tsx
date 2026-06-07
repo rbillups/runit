@@ -21,7 +21,7 @@ export function RunActivityMeter({
   goingCount,
   maybeCount = 0,
   compact,
-  onDark = true,
+  onDark = false,
 }: RunActivityMeterProps) {
   const level = getRunActivityLevel(goingCount);
   const filled = getRunActivitySegmentCount(level);

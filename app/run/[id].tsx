@@ -213,6 +213,7 @@ export default function RunDetailScreen() {
 
           <CopyAddress
             address={court?.address}
+            variant="light"
             label="Address"
             showUnavailable
             buttonLabel="Copy Address"
@@ -235,10 +236,12 @@ export default function RunDetailScreen() {
                     ? "active"
                     : "muted"
               }
+              onLight
             />
             <RunItBadge
               label={formatRsvpCounts(run.goingCount, run.maybeCount)}
               variant="type"
+              onLight
             />
           </View>
 
@@ -265,6 +268,7 @@ export default function RunDetailScreen() {
               <RunActivityMeter
                 goingCount={run.goingCount}
                 maybeCount={run.maybeCount}
+                onDark={false}
               />
             </View>
           </View>

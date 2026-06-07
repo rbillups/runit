@@ -33,7 +33,7 @@ function stopPressPropagation(event: GestureResponderEvent) {
 export function CopyAddress({
   address,
   label,
-  variant = "dark",
+  variant = "light",
   showUnavailable = false,
   buttonLabel = "Copy",
   compact = false,
@@ -50,8 +50,8 @@ export function CopyAddress({
   }, [copied]);
 
   const onLight = variant === "light";
-  const labelColor = onLight ? "#737373" : RunItColors.muted;
-  const addressColor = onLight ? "#404040" : RunItColors.textSecondary;
+  const labelColor = onLight ? RunItColors.textDim : RunItColors.textDim;
+  const addressColor = onLight ? RunItColors.muted : RunItColors.text;
 
   if (!trimmed) {
     if (!showUnavailable) {
@@ -174,8 +174,8 @@ export function CopyAddress({
         padding: RunItSpacing.md,
         borderRadius: RunItRadius.lg,
         borderWidth: 1,
-        borderColor: onLight ? "#E5E5E5" : RunItColors.border,
-        backgroundColor: onLight ? "#FAFAFA" : RunItColors.surface,
+        borderColor: onLight ? RunItColors.border : RunItColors.border,
+        backgroundColor: onLight ? RunItColors.surface : RunItColors.surface,
       }}
     >
       {label ? (

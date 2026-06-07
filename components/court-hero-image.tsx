@@ -46,80 +46,71 @@ function CourtHeroPlaceholder({
         width: "100%",
         height,
         borderRadius: radius,
-        backgroundColor: RunItColors.darkCard,
+        backgroundColor: RunItColors.placeholderBackground,
         borderWidth: 1,
         borderColor: RunItColors.border,
         overflow: "hidden",
-        justifyContent: "flex-end",
+        justifyContent: "center",
+        alignItems: "center",
       }}
     >
       <View
         style={{
           position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: "#0a0a0a",
-        }}
-      />
-      <View
-        style={{
-          position: "absolute",
-          top: "38%",
-          left: "8%",
-          right: "8%",
+          top: "36%",
+          left: "10%",
+          right: "10%",
           height: 2,
-          backgroundColor: "rgba(255,255,255,0.12)",
+          backgroundColor: "rgba(0,0,0,0.08)",
           borderRadius: 1,
         }}
       />
       <View
         style={{
           position: "absolute",
-          top: "38%",
+          top: "36%",
           left: "50%",
-          width: 56,
-          height: 56,
-          marginLeft: -28,
-          marginTop: -28,
-          borderRadius: 28,
+          width: 52,
+          height: 52,
+          marginLeft: -26,
+          marginTop: -26,
+          borderRadius: 26,
           borderWidth: 2,
-          borderColor: "rgba(249,115,22,0.45)",
+          borderColor: "rgba(249,115,22,0.35)",
         }}
       />
-      <View
-        style={{
-          padding: 16,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-          backgroundColor: "rgba(0,0,0,0.55)",
-        }}
-      >
-        <Text style={{ fontSize: 28 }}>🏀</Text>
-        <View style={{ flex: 1 }}>
-          <Text
-            style={{
-              color: RunItColors.text,
-              fontSize: 15,
-              fontWeight: "800",
-            }}
-            numberOfLines={1}
-          >
-            {court.name}
-          </Text>
-          <Text
-            style={{
-              color: RunItColors.muted,
-              fontSize: 12,
-              marginTop: 2,
-              fontWeight: "600",
-            }}
-          >
-            {court.type} court · Venue preview
-          </Text>
-        </View>
+      <View style={{ alignItems: "center", paddingHorizontal: 24 }}>
+        <Text style={{ fontSize: 32, marginBottom: 8 }}>🏀</Text>
+        <Text
+          style={{
+            color: RunItColors.text,
+            fontSize: 15,
+            fontWeight: "800",
+          }}
+        >
+          Venue preview
+        </Text>
+        <Text
+          style={{
+            color: RunItColors.textDim,
+            fontSize: 12,
+            marginTop: 4,
+            fontWeight: "600",
+          }}
+        >
+          Photo coming soon
+        </Text>
+        <Text
+          style={{
+            color: RunItColors.muted,
+            fontSize: 11,
+            marginTop: 6,
+            fontWeight: "500",
+          }}
+          numberOfLines={1}
+        >
+          {court.name} · {court.type}
+        </Text>
       </View>
     </View>
   );
@@ -157,7 +148,7 @@ export function CourtHeroImage({
           width: "100%",
           height,
           borderRadius: radius,
-          backgroundColor: RunItColors.darkCard,
+          backgroundColor: RunItColors.placeholderBackground,
         }}
         contentFit="cover"
         transition={200}

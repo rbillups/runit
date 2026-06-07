@@ -215,9 +215,8 @@ export default function CourtDetailScreen() {
           {statusAccent ? (
             <RunItBadge
               label={statusLabel}
-              variant={
-                phase === "live" ? "live" : "active"
-              }
+              variant={phase === "live" ? "live" : "active"}
+              onLight
             />
           ) : (
             <Text
@@ -311,7 +310,7 @@ export default function CourtDetailScreen() {
         }}
       >
         <ScreenBackButton />
-        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
+        <Text style={{ ...RunItTypography.titleSm, color: RunItColors.text }}>
           Court not found
         </Text>
       </View>
@@ -346,7 +345,7 @@ export default function CourtDetailScreen() {
         }}
       >
         <ScreenBackButton />
-        <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700" }}>
+        <Text style={{ ...RunItTypography.titleSm, color: RunItColors.text }}>
           Court not found
         </Text>
       </View>
@@ -375,6 +374,7 @@ export default function CourtDetailScreen() {
 
           <CopyAddress
             address={court.address}
+            variant="light"
             showUnavailable
             label="Address"
             buttonLabel="Copy Address"
@@ -388,11 +388,12 @@ export default function CourtDetailScreen() {
               marginTop: RunItSpacing.md,
             }}
           >
-            <RunItBadge label={court.type} variant="type" />
+            <RunItBadge label={court.type} variant="type" onLight />
             {distanceMiles != null ? (
               <RunItBadge
                 label={`${distanceMiles.toFixed(1)} mi away`}
                 variant="type"
+                onLight
               />
             ) : null}
           </View>
@@ -401,6 +402,7 @@ export default function CourtDetailScreen() {
             <RunActivityMeter
               goingCount={totalGoing}
               maybeCount={totalMaybe}
+              onDark={false}
             />
           </View>
         </View>

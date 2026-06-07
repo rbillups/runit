@@ -10,6 +10,7 @@ import {
   RunItSpacing,
   RunItTypography,
   getCourtListBadgeVariant,
+  runItEventCard,
   runItPrimaryButton,
   runItSecondaryButton,
 } from "@/constants/runItTheme";
@@ -76,14 +77,7 @@ export function CourtEventCard({ court, sortLat, sortLon }: CourtEventCardProps)
   };
 
   return (
-    <View
-      style={{
-        backgroundColor: RunItColors.lightCard,
-        borderRadius: RunItRadius.xl,
-        overflow: "hidden",
-        marginBottom: RunItSpacing.lg,
-      }}
-    >
+    <View style={runItEventCard({ marginBottom: RunItSpacing.lg })}>
       <Pressable onPress={openCourt}>
         <CourtHeroImage court={court} height={200} rounded={false} />
       </Pressable>
@@ -196,18 +190,9 @@ export function CourtEventCard({ court, sortLat, sortLon }: CourtEventCardProps)
                 style={({ pressed }) => ({
                   ...runItSecondaryButton(pressed),
                   borderRadius: RunItRadius.lg,
-                  borderColor: "#D4D4D4",
-                  backgroundColor: pressed ? "#F5F5F5" : "#FAFAFA",
                 })}
               >
-                <Text
-                  style={{
-                    ...RunItTypography.buttonSm,
-                    color: RunItColors.darkText,
-                  }}
-                >
-                  View Court
-                </Text>
+                <Text style={RunItTypography.buttonSm}>View Court</Text>
               </Pressable>
             </>
           ) : (
@@ -226,18 +211,9 @@ export function CourtEventCard({ court, sortLat, sortLon }: CourtEventCardProps)
                 style={({ pressed }) => ({
                   ...runItSecondaryButton(pressed),
                   borderRadius: RunItRadius.lg,
-                  borderColor: "#D4D4D4",
-                  backgroundColor: pressed ? "#F5F5F5" : "#FAFAFA",
                 })}
               >
-                <Text
-                  style={{
-                    ...RunItTypography.buttonSm,
-                    color: RunItColors.darkText,
-                  }}
-                >
-                  View Court
-                </Text>
+                <Text style={RunItTypography.buttonSm}>View Court</Text>
               </Pressable>
             </>
           )}

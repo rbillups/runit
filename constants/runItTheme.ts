@@ -1,37 +1,40 @@
 import type { TextStyle, ViewStyle } from "react-native";
 
-/** UP Next design tokens (internal file name unchanged for imports). */
+/** UP Next design tokens — light mode (internal file name unchanged for imports). */
 export const RunItColors = {
-  background: "#000000",
-  surface: "#111111",
-  darkCard: "#151515",
+  background: "#F7F7F5",
+  surface: "#FFFFFF",
+  card: "#FFFFFF",
+  darkCard: "#F2F2F0",
   lightCard: "#FFFFFF",
-  card: "#151515",
-  cardElevated: "#111111",
-  cardPressed: "#1A1A1A",
-  border: "#262626",
-  borderSubtle: "#262626",
-  borderAccent: "#404040",
-  text: "#FFFFFF",
+  cardElevated: "#FFFFFF",
+  cardPressed: "#EFEFEF",
+  border: "#E5E5E5",
+  borderSubtle: "#EFEFEF",
+  borderAccent: "#D4D4D4",
+  text: "#111111",
   darkText: "#111111",
-  textSecondary: "#F5F5F5",
-  textMuted: "#A3A3A3",
-  muted: "#A3A3A3",
-  textDim: "#737373",
+  textSecondary: "#111111",
+  textMuted: "#666666",
+  muted: "#666666",
+  textDim: "#8A8A8A",
+  textOnPrimary: "#FFFFFF",
   accent: "#F97316",
-  accentPressed: "#EA580C",
-  accentSoft: "rgba(249, 115, 22, 0.14)",
-  accentBorder: "rgba(249, 115, 22, 0.45)",
-  live: "#22C55E",
+  accentPressed: "#C2410C",
+  accentSoft: "rgba(249, 115, 22, 0.12)",
+  accentBorder: "rgba(249, 115, 22, 0.35)",
+  live: "#15803D",
   success: "#22C55E",
-  liveSoft: "rgba(34, 197, 94, 0.14)",
-  liveBorder: "rgba(34, 197, 94, 0.4)",
-  warning: "#FACC15",
-  error: "#EF4444",
-  danger: "#EF4444",
-  errorSoft: "rgba(239, 68, 68, 0.12)",
-  disabled: "#3F3F46",
-  chip: "#262626",
+  liveSoft: "rgba(34, 197, 94, 0.12)",
+  liveBorder: "#86EFAC",
+  warning: "#CA8A04",
+  error: "#DC2626",
+  danger: "#DC2626",
+  errorSoft: "rgba(220, 38, 38, 0.08)",
+  disabled: "#D4D4D4",
+  chip: "#F3F3F3",
+  placeholderBackground: "#F2F2F0",
+  pillBackground: "#F3F3F3",
 } as const;
 
 export const RunItSpacing = {
@@ -97,7 +100,7 @@ export const RunItTypography = {
   label: {
     fontSize: 11,
     fontWeight: "700",
-    color: RunItColors.muted,
+    color: RunItColors.textDim,
     textTransform: "uppercase",
     letterSpacing: 1,
   } satisfies TextStyle,
@@ -108,7 +111,7 @@ export const RunItTypography = {
   button: {
     fontSize: 16,
     fontWeight: "800",
-    color: RunItColors.text,
+    color: RunItColors.textOnPrimary,
   } satisfies TextStyle,
   buttonSm: {
     fontSize: 14,
@@ -137,7 +140,7 @@ export function runItScreenPadding(insets: {
 
 export function runItCard(extra?: ViewStyle): ViewStyle {
   return {
-    backgroundColor: RunItColors.darkCard,
+    backgroundColor: RunItColors.card,
     borderRadius: RunItRadius.xl,
     borderWidth: 1,
     borderColor: RunItColors.border,
@@ -158,6 +161,8 @@ export function runItEventCard(extra?: ViewStyle): ViewStyle {
   return {
     backgroundColor: RunItColors.lightCard,
     borderRadius: RunItRadius.xl,
+    borderWidth: 1,
+    borderColor: RunItColors.border,
     overflow: "hidden",
     ...extra,
   };
@@ -189,7 +194,7 @@ export function runItSecondaryButton(pressed: boolean): ViewStyle {
     borderRadius: RunItRadius.lg,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: RunItColors.borderAccent,
+    borderColor: RunItColors.border,
   };
 }
 
@@ -199,7 +204,7 @@ export function runItGhostButton(pressed: boolean): ViewStyle {
     paddingHorizontal: RunItSpacing.lg,
     borderRadius: RunItRadius.lg,
     alignItems: "center",
-    backgroundColor: pressed ? RunItColors.cardPressed : "transparent",
+    backgroundColor: pressed ? RunItColors.cardPressed : RunItColors.surface,
     borderWidth: 1,
     borderColor: RunItColors.border,
   };
@@ -233,69 +238,31 @@ export type RunStatusBadgeVariant = "live" | "active" | "upcoming" | "muted" | "
 
 export function runItBadgeStyle(
   variant: RunStatusBadgeVariant,
-  onLight?: boolean
+  _onLight?: boolean
 ): ViewStyle {
-  if (onLight) {
-    switch (variant) {
-      case "live":
-        return { backgroundColor: "rgba(34,197,94,0.12)", borderColor: "#86EFAC" };
-      case "active":
-      case "upcoming":
-        return { backgroundColor: "rgba(249,115,22,0.12)", borderColor: "#FDBA74" };
-      default:
-        return { backgroundColor: "#F5F5F5", borderColor: "#E5E5E5" };
-    }
-  }
   switch (variant) {
     case "live":
-      return {
-        backgroundColor: RunItColors.liveSoft,
-        borderColor: RunItColors.liveBorder,
-      };
+      return { backgroundColor: RunItColors.liveSoft, borderColor: RunItColors.liveBorder };
     case "active":
-      return {
-        backgroundColor: RunItColors.accentSoft,
-        borderColor: RunItColors.accentBorder,
-      };
     case "upcoming":
-      return {
-        backgroundColor: RunItColors.surface,
-        borderColor: RunItColors.borderAccent,
-      };
+      return { backgroundColor: RunItColors.accentSoft, borderColor: "#FDBA74" };
     case "type":
-      return {
-        backgroundColor: RunItColors.chip,
-        borderColor: RunItColors.border,
-      };
+      return { backgroundColor: RunItColors.chip, borderColor: RunItColors.border };
     default:
-      return {
-        backgroundColor: RunItColors.surface,
-        borderColor: RunItColors.border,
-      };
+      return { backgroundColor: RunItColors.chip, borderColor: RunItColors.border };
   }
 }
 
 export function runItBadgeTextStyle(
   variant: RunStatusBadgeVariant,
-  onLight?: boolean
+  _onLight?: boolean
 ): TextStyle {
-  if (onLight) {
-    switch (variant) {
-      case "live":
-        return { color: "#15803D", fontWeight: "700" };
-      case "active":
-      case "upcoming":
-        return { color: "#C2410C", fontWeight: "700" };
-      default:
-        return { color: "#525252", fontWeight: "600" };
-    }
-  }
   switch (variant) {
     case "live":
       return { color: RunItColors.live, fontWeight: "700" };
     case "active":
     case "upcoming":
-      return { color: RunItColors.accent, fontWeight: "700" };
+      return { color: RunItColors.accentPressed, fontWeight: "700" };
     default:
       return { color: RunItColors.muted, fontWeight: "600" };
   }
@@ -307,10 +274,10 @@ export function getCourtListBadgeVariant(
   if (!nextRunTime) {
     return "muted";
   }
-  if (nextRunTime === "Live now") {
+  if (nextRunTime.startsWith("Live now")) {
     return "live";
   }
-  if (nextRunTime === "Likely active") {
+  if (nextRunTime.startsWith("Likely active")) {
     return "active";
   }
   return "upcoming";

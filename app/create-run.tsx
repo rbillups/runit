@@ -192,7 +192,7 @@ export default function CreateRunScreen() {
                 setSelectedDate(date);
               }
             }}
-            themeVariant="dark"
+            themeVariant="light"
             textColor={RunItColors.text}
           />
         </View>

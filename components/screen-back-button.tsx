@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { Pressable, Text } from "react-native";
+import { RunItColors } from "@/constants/runItTheme";
 
 type ScreenBackButtonProps = {
   /** Extra space below the button (default 12). */
@@ -25,7 +26,7 @@ export function ScreenBackButton({ marginBottom = 12 }: ScreenBackButtonProps) {
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Text style={{ color: "#9CA3AF", fontSize: 28, lineHeight: 32 }}>←</Text>
+      <Text style={{ color: RunItColors.textDim, fontSize: 28, lineHeight: 32 }}>←</Text>
     </Pressable>
   );
 }
