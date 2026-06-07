@@ -115,18 +115,21 @@ export function getCourtRunSummaryLabel(
     return null;
   }
 
+  const extraSuffix =
+    visible.length > 1 ? ` · +${visible.length - 1} more` : "";
+
   const hasLive = visible.some(
     (r) => getRunStatusPhase(r.startsAt, now) === "live"
   );
   if (hasLive) {
-    return "Live now";
+    return `Live now${extraSuffix}`;
   }
 
   const hasLikelyActive = visible.some(
     (r) => getRunStatusPhase(r.startsAt, now) === "likely-active"
   );
   if (hasLikelyActive) {
-    return "Likely active";
+    return `Likely active${extraSuffix}`;
   }
 
   const upcoming = visible
@@ -137,7 +140,7 @@ export function getCourtRunSummaryLabel(
     );
 
   if (upcoming[0]) {
-    return getRunStatusLabel(upcoming[0].startsAt, now);
+    return `${getRunStatusLabel(upcoming[0].startsAt, now)}${extraSuffix}`;
   }
 
   return null;

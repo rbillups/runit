@@ -13,7 +13,7 @@ import {
   runItCardActive,
   runItPrimaryButton,
 } from "@/constants/runItTheme";
-import { AuthRequiredError, createRun } from "@/services/live-runs";
+import { AuthRequiredError, createRun, DuplicateRunError } from "@/services/live-runs";
 
 function getMinimumDate(): Date {
   const now = new Date();
@@ -97,6 +97,10 @@ export default function CreateRunScreen() {
         requireAuth(() => {
           void submitCreateRun();
         });
+        return;
+      }
+      if (e instanceof DuplicateRunError) {
+        Alert.alert("Already posted", e.message);
         return;
       }
       const message =

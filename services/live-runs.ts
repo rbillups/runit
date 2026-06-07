@@ -28,6 +28,15 @@ export class DuplicateRsvpError extends Error {
   override name = "DuplicateRsvpError";
 }
 
+export class DuplicateRunError extends Error {
+  override name = "DuplicateRunError";
+  constructor(
+    message = "You already posted a run at this court for that time."
+  ) {
+    super(message);
+  }
+}
+
 export type RsvpStatus = "going" | "maybe";
 
 export type RunAttendee = {
@@ -434,6 +443,20 @@ export async function createRun(
     throw new AuthRequiredError();
   }
 
+  const { data: existing, error: existingError } = await supabase
+    .from("runs")
+    .select("id")
+    .eq("court_id", courtId)
+    .eq("creator_id", user.id)
+    .eq("starts_at", startsAt)
+    .maybeSingle();
+
+  if (existingError) {
+    console.warn("createRun duplicate check", existingError.message);
+  } else if (existing?.id) {
+    throw new DuplicateRunError();
+  }
+
   const { data, error } = await supabase
     .from("runs")
     .insert({
@@ -445,6 +468,9 @@ export async function createRun(
     .single();
 
   if (error) {
+    if (error.code === "23505") {
+      throw new DuplicateRunError();
+    }
     console.error("createRun", error.message);
     throw error;
   }

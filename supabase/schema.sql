@@ -30,8 +30,14 @@ create unique index if not exists courts_source_place_id_unique
 create table if not exists public.runs (
   id uuid primary key default gen_random_uuid(),
   court_id text not null references public.courts (id) on delete cascade,
-  starts_at timestamptz not null
+  starts_at timestamptz not null,
+  creator_id uuid references auth.users (id)
 );
+
+-- Many runs per court allowed. Optional dedupe: one row per creator + court + starts_at.
+create unique index if not exists runs_creator_court_starts_unique
+  on public.runs (creator_id, court_id, starts_at)
+  where creator_id is not null;
 
 create table if not exists public.rsvps (
   id uuid primary key default gen_random_uuid(),

@@ -181,15 +181,35 @@ export function CourtEventCard({ court, sortLat, sortLon }: CourtEventCardProps)
 
         <View style={{ marginTop: RunItSpacing.lg, gap: RunItSpacing.sm }}>
           {hasRun ? (
-            <Pressable
-              onPress={openRun}
-              style={({ pressed }) => ({
-                ...runItPrimaryButton(pressed),
-                borderRadius: RunItRadius.lg,
-              })}
-            >
-              <Text style={RunItTypography.button}>RSVP</Text>
-            </Pressable>
+            <>
+              <Pressable
+                onPress={openRun}
+                style={({ pressed }) => ({
+                  ...runItPrimaryButton(pressed),
+                  borderRadius: RunItRadius.lg,
+                })}
+              >
+                <Text style={RunItTypography.button}>RSVP</Text>
+              </Pressable>
+              <Pressable
+                onPress={openCourt}
+                style={({ pressed }) => ({
+                  ...runItSecondaryButton(pressed),
+                  borderRadius: RunItRadius.lg,
+                  borderColor: "#D4D4D4",
+                  backgroundColor: pressed ? "#F5F5F5" : "#FAFAFA",
+                })}
+              >
+                <Text
+                  style={{
+                    ...RunItTypography.buttonSm,
+                    color: RunItColors.darkText,
+                  }}
+                >
+                  View Court
+                </Text>
+              </Pressable>
+            </>
           ) : (
             <>
               <Pressable
