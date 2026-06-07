@@ -226,8 +226,9 @@ export default function AuthScreen() {
       <ScrollView
         style={{ flex: 1, backgroundColor: RunItColors.background }}
         contentContainerStyle={{
-          ...runItScreenPadding(insets),
-          paddingBottom: Math.max(insets.bottom, 16) + RunItSpacing.xxl,
+          paddingTop: insets.top + RunItSpacing.lg,
+          paddingHorizontal: RunItSpacing.xl,
+          paddingBottom: Math.max(insets.bottom, RunItSpacing.lg) + RunItSpacing.xxxl,
         }}
       >
         <Text style={{ fontSize: 36, marginBottom: RunItSpacing.sm }}>👤</Text>
@@ -291,16 +292,6 @@ export default function AuthScreen() {
           ) : (
             <Text style={RunItTypography.link}>Update with current location</Text>
           )}
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.push("/manual-location")}
-          disabled={locationBusy || busy}
-          style={{ marginTop: RunItSpacing.md, alignItems: "center" }}
-        >
-          <Text style={{ color: RunItColors.textMuted, fontSize: 14 }}>
-            Enter city manually
-          </Text>
         </Pressable>
 
         <Pressable
