@@ -25,16 +25,31 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
 
 # macOS
 .DS_Store
 *.pem
 
-# local env files
+# local env files — never commit real keys
+.env
+.env.local
 .env*.local
 
 # typescript
 *.tsbuildinfo
+
+# test / coverage
+coverage/
+
+# Supabase CLI local state (may contain project refs)
+supabase/.temp/
+
+# IDE / editor scratch
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
 
 app-example
 
