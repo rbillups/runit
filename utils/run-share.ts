@@ -1,8 +1,13 @@
-import { Share } from "react-native";
-import { publicWebBaseUrl } from "@/constants/appLinks";
+import { Alert, Share } from "react-native";
+
+const PUBLIC_WEB_BASE_URL = "https://upnext.rkbillups.com";
 
 export function getRunShareUrl(runId: string): string {
-  return `${publicWebBaseUrl}/runs/${runId}`;
+  const safeRunId = String(runId ?? "").trim();
+  if (!safeRunId) {
+    return `${PUBLIC_WEB_BASE_URL}/runs`;
+  }
+  return `${PUBLIC_WEB_BASE_URL}/runs/${encodeURIComponent(safeRunId)}`;
 }
 
 export function buildRunShareMessage(
@@ -10,8 +15,10 @@ export function buildRunShareMessage(
   timeLabel: string,
   runId: string
 ): string {
+  const safeCourtName = courtName?.trim() || "a pickup run";
+  const safeTimeLabel = timeLabel?.trim() || "soon";
   const shareUrl = getRunShareUrl(runId);
-  return `Pull up to this run on UP Next: ${courtName} at ${timeLabel} — ${shareUrl}`;
+  return `Pull up to this run on UP Next: ${safeCourtName} at ${safeTimeLabel} — ${shareUrl}`;
 }
 
 export async function shareRun(
@@ -19,9 +26,21 @@ export async function shareRun(
   courtName: string,
   timeLabel: string
 ): Promise<void> {
-  const shareUrl = getRunShareUrl(runId);
-  console.log("Sharing run URL:", shareUrl);
-  await Share.share({
-    message: buildRunShareMessage(courtName, timeLabel, runId),
-  });
+  try {
+    const safeRunId = String(runId ?? "").trim();
+    if (!safeRunId) {
+      Alert.alert("Unable to share", "This run is missing a valid link.");
+      return;
+    }
+
+    const shareUrl = getRunShareUrl(runId);
+    console.log("Sharing run URL:", shareUrl);
+    await Share.share({
+      message: buildRunShareMessage(courtName, timeLabel, runId),
+      url: shareUrl,
+    });
+  } catch (error) {
+    console.warn("Failed to share run", error);
+    Alert.alert("Unable to share", "Please try again.");
+  }
 }
