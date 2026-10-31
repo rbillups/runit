@@ -134,7 +134,7 @@ export default function LocationPermissionScreen() {
             marginTop: RunItSpacing.xxxl,
           })}
         >
-          <Text style={RunItTypography.button}>Use My Location</Text>
+          <Text style={RunItTypography.button}>Continue</Text>
         </Pressable>
 
         <Pressable
